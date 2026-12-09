@@ -1,0 +1,1049 @@
+/* ==========================================================================
+   ReLife DPP - Synapse Design System (theme.css)
+   Additive visual layer: Vantablack #030303, Glassmorphism, Violet/Cyan/Emerald
+   ========================================================================== */
+
+:root {
+  /* Core Surfaces */
+  --syn-bg: #030303;
+  --syn-bg-elevated: #050505;
+  --syn-bg-code: rgba(8, 8, 8, 0.8);
+  --syn-glass-bg: rgba(10, 10, 10, 0.7);
+  --syn-card-bg: rgba(255, 255, 255, 0.02);
+
+  /* Accents & Semantic Status */
+  --syn-violet: #8b5cf6;
+  --syn-violet-light: #a78bfa;
+  --syn-cyan: #06b6d4;
+  --syn-cyan-light: #22d3ee;
+  --syn-emerald: #10b981;
+  --syn-amber: #f59e0b;
+  --syn-danger: #ef4444;
+
+  /* Borders (never pure grey) */
+  --syn-border-subtle: rgba(255, 255, 255, 0.05);
+  --syn-border-glass: rgba(255, 255, 255, 0.1);
+  --syn-border-violet: rgba(139, 92, 246, 0.4);
+
+  /* Typography */
+  --syn-font-serif: "Instrument Serif", Georgia, serif;
+  --syn-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --syn-font-mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radii, Blur, Shadows & Easing */
+  --syn-radius-pill: 9999px;
+  --syn-radius-card: 24px;
+  --syn-radius-input: 14px;
+  --syn-blur-glass: blur(16px);
+  --syn-glow-violet: 0 0 20px -10px rgba(139, 92, 246, 0.4);
+  --syn-ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Override base tokens from styles.css / style.css cleanly */
+  --bg-body: var(--syn-bg);
+  --bg-card: var(--syn-glass-bg);
+  --dark: #080808;
+  --dark-surface: rgba(255, 255, 255, 0.04);
+  --dark-border: var(--syn-border-glass);
+  --primary: var(--syn-emerald);
+  --primary-hover: #059669;
+  --primary-light: #34d399;
+  --secondary: var(--syn-cyan);
+  --text-main: #fafafa;
+  --text-muted: #a3a3a3;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: var(--syn-radius-card);
+  --font-family: var(--syn-font-sans);
+}
+
+/* --------------------------------------------------------------------------
+   Base Canvas & Accessibility Focus
+   -------------------------------------------------------------------------- */
+html {
+  background-color: var(--syn-bg);
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+body {
+  position: relative;
+  background-color: var(--syn-bg);
+  color: var(--text-main);
+  font-family: var(--syn-font-sans);
+  font-weight: 400;
+  min-height: 100vh;
+  padding-top: 108px;
+  overflow-x: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--syn-violet-light);
+  outline-offset: 3px;
+}
+
+code,
+pre,
+.mono,
+.admin-stat-val {
+  font-family: var(--syn-font-mono);
+}
+
+/* --------------------------------------------------------------------------
+   Ambient Orbs (GPU transform/opacity only, behind content)
+   -------------------------------------------------------------------------- */
+.synapse-orbs {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.synapse-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.45;
+  will-change: transform;
+  animation: orbFloat 11s var(--syn-ease) infinite alternate;
+}
+
+.synapse-orb--violet {
+  width: 480px;
+  height: 480px;
+  top: -140px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.4) 0%, rgba(139, 92, 246, 0) 70%);
+}
+
+.synapse-orb--cyan {
+  width: 420px;
+  height: 420px;
+  top: 28%;
+  left: -120px;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.35) 0%, rgba(6, 182, 212, 0) 70%);
+  animation-duration: 14s;
+  animation-delay: -3s;
+}
+
+@keyframes orbFloat {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(0, -20px, 0) scale(1.05);
+  }
+}
+
+.navbar,
+.main-content,
+.main-container,
+footer {
+  position: relative;
+  z-index: 1;
+}
+
+.main-content,
+.main-container {
+  padding-bottom: 3.5rem;
+}
+
+.page-header {
+  margin-bottom: 2.25rem;
+}
+
+/* --------------------------------------------------------------------------
+   Floating Glass Pill Navigation
+   -------------------------------------------------------------------------- */
+.navbar {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 95%;
+  max-width: 672px;
+  z-index: 100;
+  background: var(--syn-glass-bg);
+  backdrop-filter: var(--syn-blur-glass);
+  -webkit-backdrop-filter: var(--syn-blur-glass);
+  border: 1px solid var(--syn-border-glass);
+  border-radius: var(--syn-radius-pill);
+  padding: 0.55rem 1rem;
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.8), var(--syn-glow-violet);
+  transition: border-color 0.35s var(--syn-ease), box-shadow 0.35s var(--syn-ease);
+}
+
+.nav-container {
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+}
+
+.logo-area,
+.nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  text-decoration: none;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.synapse-logo-dot {
+  width: 8px;
+  height: 8px;
+  min-width: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--syn-violet), var(--syn-cyan));
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.6);
+}
+
+.logo-area .logo-icon,
+.nav-brand .logo-icon {
+  width: 6px;
+  height: 6px;
+  min-width: 6px;
+  border-radius: 50%;
+  font-size: 0;
+  background: linear-gradient(135deg, var(--syn-violet), var(--syn-cyan));
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.7);
+}
+
+.logo-area .logo-text,
+.nav-brand span:not(.logo-tag) {
+  font-family: var(--syn-font-serif);
+  font-weight: 400;
+  font-size: 1.45rem;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+.logo-area .logo-tag {
+  display: none;
+}
+
+.navbar nav,
+.nav-container > .nav-links {
+  order: 3;
+  width: 100%;
+  border-top: 1px solid var(--syn-border-subtle);
+  padding-top: 0.35rem;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  list-style: none;
+  padding: 0.1rem 0;
+}
+
+.nav-links::-webkit-scrollbar {
+  display: none;
+}
+
+.nav-link,
+.nav-links a {
+  font-family: var(--syn-font-sans);
+  font-size: 11px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #a3a3a3;
+  white-space: nowrap;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--syn-radius-pill);
+  transition: color 0.3s var(--syn-ease), background-color 0.3s var(--syn-ease);
+}
+
+.nav-link:hover,
+.nav-link.active,
+.nav-links a:hover,
+.nav-links a.active {
+  color: #ffffff;
+  background: rgba(139, 92, 246, 0.16);
+}
+
+.wallet-section,
+.nav-wallet {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.navbar .btn {
+  padding: 0.38rem 0.9rem;
+  font-size: 0.78rem;
+  border-radius: var(--syn-radius-pill);
+}
+
+/* --------------------------------------------------------------------------
+   Typography & Shimmer Headings
+   -------------------------------------------------------------------------- */
+.page-title,
+.synapse-hero-title {
+  font-family: var(--syn-font-serif);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.page-title {
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  line-height: 1.05;
+}
+
+.page-subtitle {
+  font-family: var(--syn-font-sans);
+  font-weight: 300;
+  color: #a3a3a3;
+  font-size: 1.05rem;
+}
+
+.synapse-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--syn-font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--syn-violet-light);
+  padding: 0.4rem 1rem;
+  border-radius: var(--syn-radius-pill);
+  background: rgba(139, 92, 246, 0.08);
+  border: 1px solid var(--syn-border-violet);
+  margin-bottom: 1.5rem;
+}
+
+.synapse-hero-title {
+  font-size: clamp(3.1rem, 8.5vw, 6.25rem);
+  line-height: 0.9;
+  margin-bottom: 1.5rem;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+.synapse-shimmer {
+  background: linear-gradient(90deg, #a78bfa 0%, #ffffff 40%, #ffffff 60%, #22d3ee 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: textShimmer 5s linear infinite;
+}
+
+@keyframes textShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Shiny Border Button Wrapper (preserves inner button id/handlers)
+   -------------------------------------------------------------------------- */
+.synapse-btn-wrap {
+  position: relative;
+  display: inline-flex;
+  padding: 1px;
+  border-radius: var(--syn-radius-pill);
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: var(--syn-glow-violet);
+  transition: transform 0.35s var(--syn-ease), box-shadow 0.35s var(--syn-ease);
+}
+
+.synapse-btn-wrap::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 200%;
+  height: 200%;
+  transform: translate(-50%, -50%) rotate(0deg);
+  background: conic-gradient(from 0deg, transparent 0%, #8b5cf6 40%, #06b6d4 50%, transparent 60%);
+  animation: shineSpin 4s linear infinite;
+  z-index: -1;
+}
+
+.synapse-btn-wrap:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 28px -8px rgba(139, 92, 246, 0.65);
+}
+
+.synapse-btn-wrap > .btn,
+.synapse-btn-wrap > button,
+.synapse-btn-wrap > a {
+  position: relative;
+  z-index: 1;
+  background: #0a0a0a;
+  color: #ffffff;
+  border: none;
+  border-radius: var(--syn-radius-pill);
+  padding: 16px 40px;
+  font-family: var(--syn-font-sans);
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  transition: background-color 0.3s var(--syn-ease);
+}
+
+.synapse-btn-wrap > .btn:hover,
+.synapse-btn-wrap > button:hover,
+.synapse-btn-wrap > a:hover {
+  background: #111116;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.synapse-btn-wrap--compact > .btn,
+.synapse-btn-wrap--compact > button,
+.synapse-btn-wrap--compact > a {
+  padding: 0.65rem 1.45rem;
+}
+
+@keyframes shineSpin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.synapse-link-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 16px 24px;
+  color: #d4d4d4;
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 400;
+  border-radius: var(--syn-radius-pill);
+  border: 1px solid transparent;
+  transition: color 0.3s var(--syn-ease), border-color 0.3s var(--syn-ease), background-color 0.3s var(--syn-ease);
+}
+
+.synapse-link-secondary:hover {
+  color: #ffffff;
+  border-color: var(--syn-border-glass);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* --------------------------------------------------------------------------
+   Standard Buttons (compatible with wallet.js class mutations)
+   -------------------------------------------------------------------------- */
+.btn {
+  border-radius: var(--syn-radius-pill);
+  font-family: var(--syn-font-sans);
+  transition: all 0.35s var(--syn-ease);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #8b5cf6, #06b6d4);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, #7c3aed, #0891b2);
+  box-shadow: var(--syn-glow-violet);
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.04);
+  color: #fafafa;
+  border: 1px solid var(--syn-border-glass);
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--syn-border-violet);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--syn-cyan-light);
+  border: 1px solid rgba(6, 182, 212, 0.45);
+}
+
+.btn-outline:hover {
+  background: rgba(6, 182, 212, 0.12);
+}
+
+.btn-success {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+
+.btn-warning {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.btn-danger {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+/* --------------------------------------------------------------------------
+   Infinite Horizontal Ticker
+   -------------------------------------------------------------------------- */
+.synapse-ticker {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  height: 60px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-top: 1px solid var(--syn-border-subtle);
+  border-bottom: 1px solid var(--syn-border-subtle);
+  background: rgba(255, 255, 255, 0.015);
+  margin-top: 2rem;
+  margin-bottom: 3.5rem;
+}
+
+.synapse-ticker-track {
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+  width: max-content;
+  white-space: nowrap;
+  animation: tickerScroll 40s linear infinite;
+}
+
+.synapse-ticker:hover .synapse-ticker-track {
+  animation-play-state: paused;
+}
+
+.synapse-ticker-group {
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+  padding-right: 3rem;
+}
+
+.synapse-ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--syn-font-mono);
+  font-size: 0.85rem;
+}
+
+.synapse-ticker-label {
+  color: #737373;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.7rem;
+}
+
+.synapse-ticker-val {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.synapse-ticker-val--accent {
+  color: var(--syn-cyan-light);
+}
+
+.synapse-ticker-sep {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(139, 92, 246, 0.6);
+}
+
+@keyframes tickerScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Glass Cards & Interactive Feature Grid
+   -------------------------------------------------------------------------- */
+.card,
+.stat-card {
+  background: var(--syn-glass-bg);
+  backdrop-filter: var(--syn-blur-glass);
+  -webkit-backdrop-filter: var(--syn-blur-glass);
+  border: 1px solid var(--syn-border-glass);
+  border-radius: var(--syn-radius-card);
+  box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.9);
+}
+
+.card-header {
+  border-bottom: 1px solid var(--syn-border-subtle);
+}
+
+.card-title {
+  font-family: var(--syn-font-sans);
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.synapse-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+}
+
+.synapse-feature-card {
+  background: var(--syn-card-bg);
+  border: 1px solid var(--syn-border-subtle);
+  border-radius: var(--syn-radius-card);
+  padding: 40px;
+  transition: transform 0.5s var(--syn-ease), border-color 0.5s var(--syn-ease), box-shadow 0.5s var(--syn-ease), opacity 0.6s var(--syn-ease);
+}
+
+.synapse-feature-card:hover {
+  transform: translateY(-12px);
+  border-color: var(--syn-border-violet);
+  box-shadow: var(--syn-glow-violet);
+}
+
+.synapse-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  background: rgba(139, 92, 246, 0.12);
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  color: var(--syn-violet-light);
+  margin-bottom: 1.25rem;
+  transition: transform 0.45s var(--syn-ease), border-color 0.45s var(--syn-ease);
+}
+
+.synapse-feature-card:hover .synapse-icon-box {
+  transform: scale(1.1) rotate(-4deg);
+  border-color: rgba(6, 182, 212, 0.5);
+}
+
+.synapse-feature-card h3 {
+  font-family: var(--syn-font-serif);
+  font-weight: 400;
+  font-size: 1.65rem;
+  line-height: 1.15;
+  color: #ffffff;
+  margin-bottom: 0.75rem;
+}
+
+.synapse-feature-card p {
+  color: #a3a3a3;
+  font-size: 0.95rem;
+  font-weight: 300;
+  line-height: 1.65;
+}
+
+/* --------------------------------------------------------------------------
+   IDE-Style Code Window (Addresses, Hashes, IPFS Metadata)
+   -------------------------------------------------------------------------- */
+.synapse-code-window {
+  background: var(--syn-bg-code);
+  border: 1px solid var(--syn-border-glass);
+  border-radius: var(--syn-radius-card);
+  overflow: hidden;
+}
+
+.synapse-code-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.15rem;
+  border-bottom: 1px solid var(--syn-border-subtle);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.synapse-code-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  opacity: 0.55;
+}
+
+.synapse-code-dot--red { background: #ef4444; }
+.synapse-code-dot--yellow { background: #f59e0b; }
+.synapse-code-dot--green { background: #10b981; }
+
+.synapse-code-filename {
+  margin-left: 0.5rem;
+  font-family: var(--syn-font-mono);
+  font-size: 0.75rem;
+  color: #a3a3a3;
+}
+
+.synapse-code-body {
+  padding: 1.15rem;
+  font-family: var(--syn-font-mono);
+  font-size: 0.85rem;
+  color: #e5e5e5;
+  word-break: break-all;
+}
+
+/* --------------------------------------------------------------------------
+   Inputs, Labels, Badges, Alerts & Tables
+   -------------------------------------------------------------------------- */
+label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #a3a3a3;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="email"],
+input[type="url"],
+textarea,
+select {
+  background: rgba(10, 10, 10, 0.75);
+  border: 1px solid var(--syn-border-glass);
+  border-radius: var(--syn-radius-input);
+  color: #ffffff;
+  transition: border-color 0.3s var(--syn-ease), box-shadow 0.3s var(--syn-ease);
+}
+
+select option {
+  background-color: #0a0a0a;
+  color: #ffffff;
+}
+
+input[type="file"]::file-selector-button {
+  background: rgba(139, 92, 246, 0.14);
+  color: #e9d5ff;
+  border: 1px solid var(--syn-border-violet);
+  border-radius: var(--syn-radius-pill);
+  padding: 0.45rem 1rem;
+  margin-right: 0.75rem;
+  font-family: var(--syn-font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.25s var(--syn-ease), border-color 0.25s var(--syn-ease);
+}
+
+input[type="file"]::file-selector-button:hover {
+  background: rgba(139, 92, 246, 0.26);
+  border-color: var(--syn-cyan);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--syn-violet);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+}
+
+.badge {
+  border-radius: var(--syn-radius-pill);
+  font-family: var(--syn-font-sans);
+  letter-spacing: 0.12em;
+}
+
+.badge-success {
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.badge-info {
+  background: rgba(6, 182, 212, 0.14);
+  color: #22d3ee;
+  border-color: rgba(6, 182, 212, 0.35);
+}
+
+.alert {
+  border-radius: 16px;
+  backdrop-filter: var(--syn-blur-glass);
+}
+
+table th {
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--syn-border-glass);
+  letter-spacing: 0.2em;
+  font-size: 0.7rem;
+}
+
+table td {
+  border-bottom: 1px solid var(--syn-border-subtle);
+}
+
+/* --------------------------------------------------------------------------
+   Staggered Hero Entrance & Scroll-Reveal
+   -------------------------------------------------------------------------- */
+.synapse-stagger {
+  opacity: 0;
+  transform: translateY(20px);
+  animation: staggerEnter 0.8s var(--syn-ease) forwards;
+}
+
+.synapse-stagger-1 { animation-delay: 0s; }
+.synapse-stagger-2 { animation-delay: 0.2s; }
+.synapse-stagger-3 { animation-delay: 0.4s; }
+.synapse-stagger-4 { animation-delay: 0.6s; }
+
+@keyframes staggerEnter {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s var(--syn-ease), transform 0.7s var(--syn-ease);
+}
+
+[data-reveal].is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* --------------------------------------------------------------------------
+   Synapse 4-Column Footer
+   -------------------------------------------------------------------------- */
+.synapse-footer,
+footer.synapse-footer {
+  background: var(--syn-bg-elevated);
+  border-top: 1px solid var(--syn-border-subtle);
+  padding: 4rem 1.5rem 2.25rem;
+  text-align: left;
+  color: #a3a3a3;
+  margin-top: auto;
+}
+
+.synapse-footer-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.synapse-footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(3, 1fr);
+  gap: 2.5rem;
+  padding-bottom: 2.75rem;
+  border-bottom: 1px solid var(--syn-border-subtle);
+}
+
+.synapse-footer-logo {
+  font-family: var(--syn-font-serif);
+  font-weight: 400;
+  font-size: 2.25rem;
+  line-height: 1;
+  color: #ffffff;
+  margin-bottom: 0.75rem;
+}
+
+.synapse-footer-desc {
+  font-size: 0.9rem;
+  font-weight: 300;
+  color: #a3a3a3;
+  max-width: 300px;
+}
+
+.synapse-footer-heading {
+  font-family: var(--syn-font-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #ffffff;
+  margin-bottom: 1rem;
+}
+
+.synapse-footer-links {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.synapse-footer-links a {
+  color: #a3a3a3;
+  text-decoration: none;
+  font-size: 0.875rem;
+  transition: color 0.25s var(--syn-ease);
+}
+
+.synapse-footer-links a:hover {
+  color: #ffffff;
+}
+
+.synapse-footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 1.5rem;
+  font-size: 0.8rem;
+  color: #a3a3a3;
+}
+
+.synapse-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--syn-font-mono);
+  font-size: 0.78rem;
+  color: #d1fae5;
+}
+
+.synapse-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--syn-emerald);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
+  animation: statusPulse 2s ease-in-out infinite;
+}
+
+@keyframes statusPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.25);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Breakpoints (375px / 768px / 1280px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .synapse-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .synapse-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  body {
+    padding-top: 156px;
+  }
+
+  .navbar {
+    top: 14px;
+    border-radius: 22px;
+    padding: 0.55rem 0.8rem;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .nav-links {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+  }
+
+  .nav-link,
+  .nav-links a {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    padding: 0.28rem 0.45rem;
+  }
+
+  /* Avoid heavy backdrop-filter blur on stacked mobile cards for 60fps scrolling */
+  .card,
+  .stat-card,
+  .owner-card,
+  .onboarding-card,
+  .verify-search-box,
+  .passport-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(10, 10, 10, 0.92);
+  }
+
+  .synapse-orb {
+    filter: blur(40px);
+    opacity: 0.3;
+    will-change: auto;
+  }
+
+  .synapse-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .synapse-feature-card {
+    padding: 28px;
+  }
+
+  .synapse-footer-grid {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .main-content,
+  .main-container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  th,
+  td {
+    padding: 0.6rem 0.65rem;
+    font-size: 0.82rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Reduced Motion Accessibility
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .synapse-orb,
+  .synapse-shimmer,
+  .synapse-ticker-track,
+  .synapse-btn-wrap::before,
+  .synapse-status-dot,
+  .synapse-stagger {
+    animation: none !important;
+  }
+
+  .synapse-stagger,
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .synapse-feature-card,
+  .synapse-btn-wrap {
+    transition: none !important;
+  }
+}

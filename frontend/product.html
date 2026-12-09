@@ -4,12 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ReLife - Product Passport Verification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/theme.css?v=1796806000000">
   <style>
     .verify-search-box {
-      background: var(--bg-card);
-      border: 1px solid var(--dark-border);
-      border-radius: var(--radius-lg);
+      background: rgba(10, 10, 10, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
       padding: 1.75rem;
       margin-bottom: 2rem;
       display: flex;
@@ -20,15 +26,16 @@
       display: flex;
       gap: 0.75rem;
       flex-wrap: wrap;
+      align-items: center;
     }
     .search-inputs input {
       flex: 1;
       min-width: 220px;
     }
     .scanner-wrapper {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px dashed var(--dark-border);
-      border-radius: var(--radius-md);
+      background: rgba(8, 8, 8, 0.85);
+      border: 1px dashed rgba(139, 92, 246, 0.4);
+      border-radius: 20px;
       padding: 1rem;
       margin-top: 1rem;
       display: none;
@@ -39,9 +46,11 @@
       margin: 0 auto;
     }
     .passport-card {
-      background: var(--bg-card);
-      border: 1px solid var(--dark-border);
-      border-radius: var(--radius-lg);
+      background: rgba(10, 10, 10, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
       padding: 2rem;
       margin-bottom: 2rem;
       display: none;
@@ -53,29 +62,34 @@
       gap: 1.5rem;
       flex-wrap: wrap;
       padding-bottom: 1.5rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
       margin-bottom: 1.5rem;
     }
     .passport-title {
-      font-size: 1.75rem;
-      font-weight: 800;
+      font-family: var(--syn-font-serif);
+      font-weight: 400;
+      font-size: 2.35rem;
+      line-height: 1.05;
+      color: #ffffff;
     }
     .passport-brand {
-      color: var(--secondary);
-      font-size: 1rem;
+      color: var(--syn-cyan-light);
+      font-size: 0.85rem;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.2em;
+      margin-top: 0.35rem;
     }
     .qr-display-card {
       background: #ffffff;
       padding: 1rem;
-      border-radius: var(--radius-md);
+      border-radius: 18px;
       display: inline-flex;
       flex-direction: column;
       align-items: center;
       gap: 0.5rem;
-      color: #0b1120;
+      color: #030303;
+      box-shadow: 0 0 24px -10px rgba(139, 92, 246, 0.5);
     }
     #qrcodeContainer {
       width: 140px;
@@ -86,22 +100,31 @@
     }
     .details-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 1.25rem;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.1rem;
       margin-bottom: 2rem;
     }
     .detail-item {
-      background: rgba(15, 23, 42, 0.6);
-      padding: 1rem;
-      border-radius: var(--radius-sm);
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.02);
+      padding: 1.1rem;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: border-color 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .detail-item:hover {
+      border-color: rgba(139, 92, 246, 0.35);
+    }
+    @media (min-width: 640px) {
+      .detail-item--wide {
+        grid-column: span 2;
+      }
     }
     .detail-label {
-      font-size: 0.75rem;
-      color: var(--text-muted);
+      font-size: 0.7rem;
+      color: #a3a3a3;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 0.25rem;
+      letter-spacing: 0.2em;
+      margin-bottom: 0.35rem;
     }
     .detail-value {
       font-size: 0.95rem;
@@ -111,7 +134,7 @@
     .timeline {
       position: relative;
       padding-left: 1.5rem;
-      border-left: 2px solid var(--primary);
+      border-left: 2px solid var(--syn-violet);
       margin-top: 1rem;
     }
     .timeline-item {
@@ -126,26 +149,28 @@
       width: 12px;
       height: 12px;
       border-radius: 50%;
-      background: var(--primary);
-      box-shadow: 0 0 8px var(--primary);
+      background: var(--syn-cyan);
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.8);
     }
     .timeline-date {
-      font-size: 0.8rem;
-      color: var(--text-muted);
+      font-family: var(--syn-font-mono);
+      font-size: 0.78rem;
+      color: #a3a3a3;
     }
     .timeline-type {
       font-size: 1rem;
-      font-weight: 700;
+      font-weight: 600;
+      color: #ffffff;
       margin: 0.2rem 0;
     }
     .timeline-desc {
       font-size: 0.9rem;
-      color: #cbd5e1;
+      color: #d4d4d4;
     }
     .security-notice {
       background: rgba(245, 158, 11, 0.1);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      border-radius: var(--radius-md);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 20px;
       padding: 1.25rem;
       margin-top: 2rem;
       display: flex;
@@ -157,6 +182,11 @@
   </style>
 </head>
 <body>
+  <!-- Ambient Orbs -->
+  <div class="synapse-orbs" aria-hidden="true">
+    <div class="synapse-orb synapse-orb--violet"></div>
+    <div class="synapse-orb synapse-orb--cyan"></div>
+  </div>
 
   <!-- Navigation Bar -->
   <header class="navbar">
@@ -197,12 +227,14 @@
     </div>
 
     <!-- Search & Scanner Control Box -->
-    <div class="verify-search-box">
+    <div class="verify-search-box synapse-stagger synapse-stagger-1">
       <label for="productIdInput">Look Up Product Passport (by ID or Serial Number):</label>
       <div class="search-inputs">
         <input type="text" id="productIdInput" placeholder="Enter Product ID (e.g. 1) or Serial Number (e.g. SN-...)">
         <input type="text" id="secretInput" placeholder="Authenticity Secret (Optional / from QR)" style="max-width: 280px;">
-        <button id="verifyBtn" class="btn btn-primary">Verify Passport</button>
+        <span class="synapse-btn-wrap synapse-btn-wrap--compact">
+          <button id="verifyBtn" class="btn btn-primary">Verify Passport</button>
+        </span>
         <button id="toggleScannerBtn" class="btn btn-secondary">
           &#128247; Scan QR Code
         </button>
@@ -312,7 +344,7 @@
           <div class="detail-value" id="viewProdDate">&mdash;</div>
         </div>
 
-        <div class="detail-item" style="grid-column: span 2;">
+        <div class="detail-item detail-item--wide">
           <div class="detail-label">Warranty & Coverage Details</div>
           <div class="detail-value" id="viewProdWarranty">
             <span class="badge badge-secondary" style="background:rgba(255,255,255,0.08);">No Warranty</span>
@@ -328,12 +360,20 @@
           <div class="detail-value" id="viewProdScanCount">&mdash;</div>
         </div>
 
-        <div class="detail-item">
-          <div class="detail-label">Metadata URI (IPFS)</div>
-          <div class="detail-value">
-            <a id="viewProdIpfs" href="#" target="_blank" style="color: var(--secondary); text-decoration: underline;">
-              ipfs://...
-            </a>
+        <div class="detail-item detail-item--wide synapse-code-window" style="padding: 0;">
+          <div class="synapse-code-header">
+            <span class="synapse-code-dot synapse-code-dot--red" aria-hidden="true"></span>
+            <span class="synapse-code-dot synapse-code-dot--yellow" aria-hidden="true"></span>
+            <span class="synapse-code-dot synapse-code-dot--green" aria-hidden="true"></span>
+            <span class="synapse-code-filename">passport-metadata.ipfs.json</span>
+          </div>
+          <div class="synapse-code-body">
+            <div class="detail-label">Metadata URI (IPFS)</div>
+            <div class="detail-value">
+              <a id="viewProdIpfs" href="#" target="_blank" style="color: var(--syn-cyan-light); text-decoration: underline;">
+                ipfs://...
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -382,9 +422,44 @@
   </main>
 
   <!-- Footer -->
-  <footer>
-    <p>ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js & Pinata IPFS</p>
-    <p style="margin-top: 0.35rem; font-size: 0.8rem;">Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></p>
+  <footer class="synapse-footer">
+    <div class="synapse-footer-inner">
+      <div class="synapse-footer-grid">
+        <div>
+          <div class="synapse-footer-logo">ReLife</div>
+          <p class="synapse-footer-desc">ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js & Pinata IPFS</p>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Portals</div>
+          <ul class="synapse-footer-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="dashboard.html">Role Dashboard</a></li>
+            <li><a href="product.html">Verify Product</a></li>
+            <li><a href="verify.html">Public Lookup</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Supply Chain</div>
+          <ul class="synapse-footer-links">
+            <li><a href="manufacturer.html">Manufacturer</a></li>
+            <li><a href="repair.html">Repair Center</a></li>
+            <li><a href="owner.html">Owner Dashboard</a></li>
+            <li><a href="recycler.html">Recycler Portal</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Governance</div>
+          <ul class="synapse-footer-links">
+            <li><a href="admin.html">Admin Portal</a></li>
+            <li><a href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer">Sepolia Explorer</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="synapse-footer-bottom">
+        <div>Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></div>
+        <div class="synapse-status-pill"><span class="synapse-status-dot" aria-hidden="true"></span> All Systems Operational</div>
+      </div>
+    </div>
   </footer>
 
   <!-- External Libraries -->
@@ -400,6 +475,7 @@
   <script src="contract-data.js?v=1796803700000"></script>
   <script src="js/wallet.js?v=1796803700000"></script>
   <script src="js/product.js?v=1796803700000"></script>
+  <script src="js/reveal.js?v=1796806000000"></script>
 </body>
 </html>
 

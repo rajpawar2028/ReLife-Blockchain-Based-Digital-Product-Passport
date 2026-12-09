@@ -4,31 +4,39 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ReLife - Product Owner Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/theme.css?v=1796806000000">
   <style>
     .owner-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
       gap: 1.5rem;
       margin-top: 1.5rem;
     }
     .owner-card {
-      background: var(--bg-card);
-      border: 1px solid var(--dark-border);
-      border-radius: var(--radius-lg);
-      padding: 1.5rem;
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      padding: 1.75rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: transform 0.2s, border-color 0.2s;
+      transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.45s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.45s cubic-bezier(0.23, 1, 0.32, 1);
     }
     .owner-card:hover {
-      border-color: var(--primary);
+      transform: translateY(-6px);
+      border-color: rgba(139, 92, 246, 0.4);
+      box-shadow: 0 0 20px -10px rgba(139, 92, 246, 0.4);
     }
     .transfer-form {
-      background: rgba(15, 23, 42, 0.7);
-      border: 1px dashed var(--dark-border);
-      border-radius: var(--radius-sm);
+      background: rgba(8, 8, 8, 0.8);
+      border: 1px dashed rgba(139, 92, 246, 0.4);
+      border-radius: 16px;
       padding: 1rem;
       margin-top: 1rem;
       display: none;
@@ -37,12 +45,17 @@
       margin-top: 0.75rem;
       font-size: 0.85rem;
       color: var(--text-muted);
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
       padding-top: 0.75rem;
     }
   </style>
 </head>
 <body>
+  <!-- Ambient Orbs -->
+  <div class="synapse-orbs" aria-hidden="true">
+    <div class="synapse-orb synapse-orb--violet"></div>
+    <div class="synapse-orb synapse-orb--cyan"></div>
+  </div>
 
   <!-- Navigation Bar -->
   <header class="navbar">
@@ -83,14 +96,16 @@
     </div>
 
     <!-- State 1: Wallet Disconnected -->
-    <div id="authSection" class="card" style="text-align: center; padding: 3rem 1.5rem;">
-      <h2 style="margin-bottom: 0.75rem;">Connect Wallet to View Your Passports</h2>
+    <div id="authSection" class="card synapse-stagger synapse-stagger-1" style="text-align: center; padding: 3rem 1.5rem;">
+      <h2 style="font-family: var(--syn-font-serif); font-weight: 400; font-size: 2rem; margin-bottom: 0.75rem;">Connect Wallet to View Your Passports</h2>
       <p style="color: var(--text-muted); max-width: 500px; margin: 0 auto 1.5rem auto;">
         Connect your MetaMask wallet to view products you authentically own on the Ethereum blockchain.
       </p>
-      <button onclick="document.getElementById('connectWalletBtn').click()" class="btn btn-primary" style="padding: 0.75rem 2rem;">
-        Connect MetaMask
-      </button>
+      <span class="synapse-btn-wrap synapse-btn-wrap--compact">
+        <button onclick="document.getElementById('connectWalletBtn').click()" class="btn btn-primary">
+          Connect MetaMask
+        </button>
+      </span>
     </div>
 
     <!-- Status Alert Card -->
@@ -102,8 +117,8 @@
     <div id="dashboardSection" style="display: none;">
       <!-- Incoming Pending Transfers Section -->
       <div id="incomingTransfersSection" style="display: none; margin-bottom: 2rem;">
-        <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
-          <h2 style="color: #60a5fa; font-size: 1.25rem; margin-bottom: 0.25rem;">&#128229; Incoming Transfers Awaiting Your Acceptance</h2>
+        <div style="background: rgba(6, 182, 212, 0.08); backdrop-filter: blur(16px); border: 1px solid rgba(6, 182, 212, 0.35); border-radius: 24px; padding: 1.5rem; margin-bottom: 1.5rem;">
+          <h2 style="color: #22d3ee; font-family: var(--syn-font-serif); font-weight: 400; font-size: 1.65rem; margin-bottom: 0.25rem;">&#128229; Incoming Transfers Awaiting Your Acceptance</h2>
           <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
             These product passports have been offered to your wallet. Click "Accept Transfer" to claim ownership on-chain.
           </p>
@@ -128,9 +143,44 @@
   </main>
 
   <!-- Footer -->
-  <footer>
-    <p>ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js & Pinata IPFS</p>
-    <p style="margin-top: 0.35rem; font-size: 0.8rem;">Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></p>
+  <footer class="synapse-footer">
+    <div class="synapse-footer-inner">
+      <div class="synapse-footer-grid">
+        <div>
+          <div class="synapse-footer-logo">ReLife</div>
+          <p class="synapse-footer-desc">ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js & Pinata IPFS</p>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Portals</div>
+          <ul class="synapse-footer-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="dashboard.html">Role Dashboard</a></li>
+            <li><a href="product.html">Verify Product</a></li>
+            <li><a href="verify.html">Public Lookup</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Supply Chain</div>
+          <ul class="synapse-footer-links">
+            <li><a href="manufacturer.html">Manufacturer</a></li>
+            <li><a href="repair.html">Repair Center</a></li>
+            <li><a href="owner.html">Owner Dashboard</a></li>
+            <li><a href="recycler.html">Recycler Portal</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Governance</div>
+          <ul class="synapse-footer-links">
+            <li><a href="admin.html">Admin Portal</a></li>
+            <li><a href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer">Sepolia Explorer</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="synapse-footer-bottom">
+        <div>Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></div>
+        <div class="synapse-status-pill"><span class="synapse-status-dot" aria-hidden="true"></span> All Systems Operational</div>
+      </div>
+    </div>
   </footer>
 
   <!-- Scripts -->
@@ -139,6 +189,7 @@
   <script src="contract-data.js?v=1796803700000"></script>
   <script src="js/wallet.js?v=1796803700000"></script>
   <script src="js/owner.js?v=1796803700000"></script>
+  <script src="js/reveal.js?v=1796806000000"></script>
 </body>
 </html>
 

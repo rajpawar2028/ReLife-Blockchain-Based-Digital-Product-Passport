@@ -4,7 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ReLife - Admin Portal & Role Governance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/theme.css?v=1796806000000">
   <style>
     .admin-stats {
       display: grid;
@@ -13,42 +17,55 @@
       margin-bottom: 2rem;
     }
     .admin-stat-card {
-      background: var(--bg-card);
-      border: 1px solid var(--dark-border);
-      border-radius: var(--radius-md);
+      background: rgba(8, 8, 8, 0.8);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
       padding: 1.25rem;
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
+      gap: 0.35rem;
     }
     .admin-stat-label {
-      font-size: 0.8rem;
-      color: var(--text-muted);
+      font-size: 0.7rem;
+      color: #a3a3a3;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.2em;
     }
     .admin-stat-val {
-      font-size: 1.6rem;
-      font-weight: 800;
+      font-size: 1.5rem;
+      font-weight: 700;
       color: var(--text-main);
     }
     .onboarding-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
       gap: 1.5rem;
       margin-bottom: 2.5rem;
     }
     .onboarding-card {
-      background: var(--bg-card);
-      border: 1px solid var(--dark-border);
-      border-radius: var(--radius-lg);
-      padding: 1.5rem;
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      padding: 1.75rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.45s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .onboarding-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(139, 92, 246, 0.4);
+      box-shadow: 0 0 20px -10px rgba(139, 92, 246, 0.4);
     }
     .onboarding-card h3 {
-      font-size: 1.15rem;
+      font-family: var(--syn-font-serif);
+      font-weight: 400;
+      font-size: 1.6rem;
+      color: #ffffff;
       margin-bottom: 0.5rem;
       display: flex;
       align-items: center;
@@ -56,7 +73,7 @@
     }
     .onboarding-desc {
       font-size: 0.875rem;
-      color: var(--text-muted);
+      color: #a3a3a3;
       margin-bottom: 1.25rem;
     }
     .role-actions {
@@ -67,16 +84,21 @@
     }
     .status-box {
       margin-top: 1rem;
-      padding: 0.75rem 1rem;
-      border-radius: var(--radius-sm);
-      background: rgba(15, 23, 42, 0.6);
-      border: 1px solid var(--dark-border);
+      padding: 0.85rem 1rem;
+      border-radius: 14px;
+      background: rgba(8, 8, 8, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       font-size: 0.875rem;
       display: none;
     }
   </style>
 </head>
 <body>
+  <!-- Ambient Orbs -->
+  <div class="synapse-orbs" aria-hidden="true">
+    <div class="synapse-orb synapse-orb--violet"></div>
+    <div class="synapse-orb synapse-orb--cyan"></div>
+  </div>
 
   <!-- Navigation Bar -->
   <header class="navbar">
@@ -122,15 +144,17 @@
     <div id="adminAlert" class="alert" style="display: none;"></div>
 
     <!-- State 1: Wallet Disconnected Prompt -->
-    <div id="authSection" class="card" style="text-align: center; padding: 3rem 1.5rem;">
-      <h2 style="margin-bottom: 0.75rem;">Connect Contract Administrator Wallet</h2>
+    <div id="authSection" class="card synapse-stagger synapse-stagger-1" style="text-align: center; padding: 3rem 1.5rem;">
+      <h2 style="font-family: var(--syn-font-serif); font-weight: 400; font-size: 2rem; margin-bottom: 0.75rem;">Connect Contract Administrator Wallet</h2>
       <p style="color: var(--text-muted); max-width: 540px; margin: 0 auto 1.5rem auto;">
         Access to role assignment and participant onboarding is cryptographically protected. Connect the wallet holding
         <code>DEFAULT_ADMIN_ROLE</code> (deployer address) to proceed.
       </p>
-      <button onclick="document.getElementById('connectWalletBtn').click()" class="btn btn-primary" style="padding: 0.75rem 2rem;">
-        Connect Admin Wallet
-      </button>
+      <span class="synapse-btn-wrap synapse-btn-wrap--compact">
+        <button onclick="document.getElementById('connectWalletBtn').click()" class="btn btn-primary">
+          Connect Admin Wallet
+        </button>
+      </span>
     </div>
 
     <!-- State 2: Wallet Connected but Unauthorized -->
@@ -184,7 +208,7 @@
       </div>
 
       <!-- Section: Participant Onboarding -->
-      <h2 style="margin-bottom: 1rem; font-size: 1.35rem;">Onboard Lifecycle Participants</h2>
+      <h2 style="font-family: var(--syn-font-serif); font-weight: 400; margin-bottom: 1.25rem; font-size: 2rem;">Onboard Lifecycle Participants</h2>
       <div class="onboarding-grid">
         
         <!-- Onboarding Form 1: Manufacturer -->
@@ -349,9 +373,44 @@
   </main>
 
   <!-- Footer -->
-  <footer style="margin-top: auto; padding: 2rem 1.5rem; text-align: center; border-top: 1px solid var(--dark-border); color: var(--text-muted); font-size: 0.85rem;">
-    <p>ReLife Digital Product Passport Platform &bull; Built with Solidity 0.8.24, Hardhat, Ethers.js v6 &amp; Pinata IPFS &bull; Admin Portal</p>
-    <p style="margin-top: 0.35rem; font-size: 0.8rem;">Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></p>
+  <footer class="synapse-footer">
+    <div class="synapse-footer-inner">
+      <div class="synapse-footer-grid">
+        <div>
+          <div class="synapse-footer-logo">ReLife</div>
+          <p class="synapse-footer-desc">ReLife Digital Product Passport Platform &bull; Built with Solidity 0.8.24, Hardhat, Ethers.js v6 &amp; Pinata IPFS &bull; Admin Portal</p>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Portals</div>
+          <ul class="synapse-footer-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="dashboard.html">Role Dashboard</a></li>
+            <li><a href="product.html">Verify Product</a></li>
+            <li><a href="verify.html">Public Lookup</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Supply Chain</div>
+          <ul class="synapse-footer-links">
+            <li><a href="manufacturer.html">Manufacturer</a></li>
+            <li><a href="repair.html">Repair Center</a></li>
+            <li><a href="owner.html">Owner Dashboard</a></li>
+            <li><a href="recycler.html">Recycler Portal</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Governance</div>
+          <ul class="synapse-footer-links">
+            <li><a href="admin.html">Admin Portal</a></li>
+            <li><a href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer">Sepolia Explorer</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="synapse-footer-bottom">
+        <div>Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></div>
+        <div class="synapse-status-pill"><span class="synapse-status-dot" aria-hidden="true"></span> All Systems Operational</div>
+      </div>
+    </div>
   </footer>
 
   <!-- Scripts -->
@@ -360,6 +419,7 @@
   <script src="contract-data.js?v=1796803700000"></script>
   <script src="js/wallet.js?v=1796803700000"></script>
   <script src="js/admin.js?v=1796803700000"></script>
+  <script src="js/reveal.js?v=1796806000000"></script>
 </body>
 </html>
 

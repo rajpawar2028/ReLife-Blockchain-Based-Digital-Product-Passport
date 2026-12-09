@@ -4,7 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ReLife - Repair Center Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/theme.css?v=1796806000000">
   <style>
     .repair-grid {
       display: grid;
@@ -12,10 +16,10 @@
       gap: 1.5rem;
     }
     .preview-box {
-      background: rgba(15, 23, 42, 0.6);
-      border: 1px solid var(--dark-border);
-      border-radius: var(--radius-md);
-      padding: 1rem 1.25rem;
+      background: rgba(8, 8, 8, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 1.25rem;
       margin-bottom: 1.5rem;
       display: none;
     }
@@ -26,11 +30,11 @@
       margin-top: 0.5rem;
     }
     .preview-item label {
-      font-size: 0.75rem;
-      color: var(--text-muted);
+      font-size: 0.7rem;
+      color: #a3a3a3;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 0.2rem;
+      letter-spacing: 0.2em;
+      margin-bottom: 0.25rem;
     }
     .preview-item div {
       font-size: 0.95rem;
@@ -49,6 +53,11 @@
   </style>
 </head>
 <body>
+  <!-- Ambient Orbs -->
+  <div class="synapse-orbs" aria-hidden="true">
+    <div class="synapse-orb synapse-orb--violet"></div>
+    <div class="synapse-orb synapse-orb--cyan"></div>
+  </div>
 
   <!-- Navigation Bar -->
   <header class="navbar">
@@ -107,14 +116,16 @@
     </div>
 
     <!-- State 1: Wallet Disconnected -->
-    <div id="authSection" class="card" style="text-align: center; padding: 3rem 1.5rem;">
-      <h2 style="margin-bottom: 0.75rem;">Connect Certified Repair Center Wallet</h2>
+    <div id="authSection" class="card synapse-stagger synapse-stagger-1" style="text-align: center; padding: 3rem 1.5rem;">
+      <h2 style="font-family: var(--syn-font-serif); font-weight: 400; font-size: 2rem; margin-bottom: 0.75rem;">Connect Certified Repair Center Wallet</h2>
       <p style="color: var(--text-muted); max-width: 540px; margin: 0 auto 1.5rem auto;">
         To log immutable maintenance records, component replacements, and diagnostic proofs, connect a certified facility wallet authorized with <code>REPAIR_CENTER_ROLE</code>.
       </p>
-      <button onclick="document.getElementById('connectWalletBtn').click()" class="btn btn-primary" style="padding: 0.75rem 2rem;">
-        Connect MetaMask
-      </button>
+      <span class="synapse-btn-wrap synapse-btn-wrap--compact">
+        <button onclick="document.getElementById('connectWalletBtn').click()" class="btn btn-primary">
+          Connect MetaMask
+        </button>
+      </span>
     </div>
 
     <!-- State 2: Unauthorized Alert -->
@@ -149,8 +160,8 @@
             <!-- Product ID or Serial Lookup -->
             <div class="form-group full-width">
               <label for="repairProductInput">Product Serial Number or Token ID <span class="required">*</span></label>
-              <div style="display: flex; gap: 0.75rem;">
-                <input type="text" id="repairProductInput" placeholder="e.g. SN-892147 or Token ID 1" required style="flex: 1;">
+              <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <input type="text" id="repairProductInput" placeholder="e.g. SN-892147 or Token ID 1" required style="flex: 1; min-width: 220px;">
                 <button type="button" id="btnLookupProduct" class="btn btn-secondary btn-lookup">&#128269; Verify Product</button>
               </div>
               <span class="input-hint">Enter either the on-chain numeric Token ID or the etched physical Serial Number.</span>
@@ -173,7 +184,7 @@
                 </div>
                 <div class="preview-item">
                   <label>Serial Number</label>
-                  <div id="previewSerial">-</div>
+                  <div id="previewSerial" class="mono">-</div>
                 </div>
                 <div class="preview-item">
                   <label>Current Owner</label>
@@ -226,16 +237,18 @@
           </div>
 
           <div style="margin-top: 1.75rem; display: flex; align-items: center; gap: 1rem;">
-            <button type="submit" id="submitRepairBtn" class="btn btn-primary" style="padding: 0.75rem 2rem;">
-              <span id="repairSpinner" class="spinner" style="display: none;"></span>
-              Log Service Record On-Chain
-            </button>
+            <span class="synapse-btn-wrap synapse-btn-wrap--compact">
+              <button type="submit" id="submitRepairBtn" class="btn btn-primary">
+                <span id="repairSpinner" class="spinner" style="display: none;"></span>
+                Log Service Record On-Chain
+              </button>
+            </span>
           </div>
         </form>
       </div>
 
       <!-- History Table for Looked-up Product -->
-      <div class="card">
+      <div class="card" data-reveal>
         <div class="card-header">
           <h2 class="card-title">&#128340; Verifiable Service History for This Product</h2>
           <span id="repairCountBadge" class="badge badge-info">0 Records</span>
@@ -268,9 +281,44 @@
   </main>
 
   <!-- Footer -->
-  <footer>
-    <p>ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js &amp; Pinata IPFS</p>
-    <p style="margin-top: 0.35rem; font-size: 0.8rem;">Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></p>
+  <footer class="synapse-footer">
+    <div class="synapse-footer-inner">
+      <div class="synapse-footer-grid">
+        <div>
+          <div class="synapse-footer-logo">ReLife</div>
+          <p class="synapse-footer-desc">ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js &amp; Pinata IPFS</p>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Portals</div>
+          <ul class="synapse-footer-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="dashboard.html">Role Dashboard</a></li>
+            <li><a href="product.html">Verify Product</a></li>
+            <li><a href="verify.html">Public Lookup</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Supply Chain</div>
+          <ul class="synapse-footer-links">
+            <li><a href="manufacturer.html">Manufacturer</a></li>
+            <li><a href="repair.html">Repair Center</a></li>
+            <li><a href="owner.html">Owner Dashboard</a></li>
+            <li><a href="recycler.html">Recycler Portal</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Governance</div>
+          <ul class="synapse-footer-links">
+            <li><a href="admin.html">Admin Portal</a></li>
+            <li><a href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer">Sepolia Explorer</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="synapse-footer-bottom">
+        <div>Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></div>
+        <div class="synapse-status-pill"><span class="synapse-status-dot" aria-hidden="true"></span> All Systems Operational</div>
+      </div>
+    </div>
   </footer>
 
   <!-- Scripts -->
@@ -279,5 +327,6 @@
   <script src="contract-data.js?v=1796803700000"></script>
   <script src="js/wallet.js?v=1796803700000"></script>
   <script src="js/repair.js?v=1796803700000"></script>
+  <script src="js/reveal.js?v=1796806000000"></script>
 </body>
 </html>

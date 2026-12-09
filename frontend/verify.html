@@ -4,10 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ReLife - Public Product Passport Verification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/theme.css?v=1796806000000">
 </head>
 <body>
+  <!-- Ambient Orbs -->
+  <div class="synapse-orbs" aria-hidden="true">
+    <div class="synapse-orb synapse-orb--violet"></div>
+    <div class="synapse-orb synapse-orb--cyan"></div>
+  </div>
   <!-- Navigation Bar -->
   <nav class="navbar" role="navigation" aria-label="Main Navigation">
     <div class="nav-container">
@@ -33,18 +42,18 @@
 
   <main class="main-container">
     <!-- Header -->
-    <div style="text-align: center; margin-bottom: 2rem;">
-      <h1 style="font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem; letter-spacing: -0.5px;">
+    <div class="page-header" style="text-align: center; margin-bottom: 2rem;">
+      <h1 class="page-title" style="margin-bottom: 0.5rem;">
         Public Digital Product Passport Verification
       </h1>
-      <p style="color: var(--text-muted); max-width: 650px; margin: 0 auto; font-size: 0.95rem;">
+      <p class="page-subtitle" style="max-width: 650px; margin: 0 auto;">
         Verify product authenticity, manufacturer origin, immutable maintenance history, and lifecycle status directly from Ethereum Sepolia.
       </p>
     </div>
 
     <!-- Search / Lookup Bar -->
-    <div class="card" style="max-width: 720px; margin: 0 auto 2rem auto;">
-      <form id="verifySearchForm" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+    <div class="card synapse-stagger synapse-stagger-1" style="max-width: 720px; margin: 0 auto 2rem auto;">
+      <form id="verifySearchForm" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
         <input 
           type="number" 
           id="searchProductId" 
@@ -54,10 +63,12 @@
           style="flex: 1; min-width: 200px;"
           aria-label="Product ID"
         >
-        <button type="submit" id="btnVerify" class="btn btn-primary" style="padding: 0.65rem 1.75rem;">
-          <span id="searchSpinner" class="spinner" style="display: none;"></span>
-          Verify Passport
-        </button>
+        <span class="synapse-btn-wrap synapse-btn-wrap--compact">
+          <button type="submit" id="btnVerify" class="btn btn-primary">
+            <span id="searchSpinner" class="spinner" style="display: none;"></span>
+            Verify Passport
+          </button>
+        </span>
       </form>
     </div>
 
@@ -84,34 +95,34 @@
 
       <!-- Overview Grid -->
       <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 1.5rem;">
-        <div style="background: var(--dark); padding: 0.85rem; border-radius: var(--radius-md); border: 1px solid var(--dark-border);">
-          <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Serial Number</div>
-          <div id="resSerialNumber" style="font-weight: 700; color: var(--text-main); font-family: monospace; font-size: 0.95rem;">-</div>
+        <div style="background: rgba(255, 255, 255, 0.02); padding: 1rem; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.06);">
+          <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.2em;">Serial Number</div>
+          <div id="resSerialNumber" style="font-weight: 700; color: var(--text-main); font-family: monospace; font-size: 0.95rem; margin-top: 0.25rem;">-</div>
         </div>
 
-        <div style="background: var(--dark); padding: 0.85rem; border-radius: var(--radius-md); border: 1px solid var(--dark-border);">
-          <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Brand / Model</div>
-          <div id="resBrandModel" style="font-weight: 600; color: var(--text-main); font-size: 0.95rem;">-</div>
+        <div style="background: rgba(255, 255, 255, 0.02); padding: 1rem; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.06);">
+          <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.2em;">Brand / Model</div>
+          <div id="resBrandModel" style="font-weight: 600; color: var(--text-main); font-size: 0.95rem; margin-top: 0.25rem;">-</div>
         </div>
 
-        <div style="background: var(--dark); padding: 0.85rem; border-radius: var(--radius-md); border: 1px solid var(--dark-border);">
-          <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Manufacturer</div>
-          <div id="resManufacturer" style="font-weight: 600; color: var(--primary); font-family: monospace; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis;">-</div>
+        <div style="background: rgba(255, 255, 255, 0.02); padding: 1rem; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.06);">
+          <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.2em;">Manufacturer</div>
+          <div id="resManufacturer" style="font-weight: 600; color: var(--primary); font-family: monospace; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; margin-top: 0.25rem;">-</div>
         </div>
 
-        <div style="background: var(--dark); padding: 0.85rem; border-radius: var(--radius-md); border: 1px solid var(--dark-border);">
-          <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Current Custody</div>
-          <div id="resCurrentOwner" style="font-weight: 600; color: var(--secondary); font-family: monospace; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis;">-</div>
+        <div style="background: rgba(255, 255, 255, 0.02); padding: 1rem; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.06);">
+          <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.2em;">Current Custody</div>
+          <div id="resCurrentOwner" style="font-weight: 600; color: var(--syn-cyan-light); font-family: monospace; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; margin-top: 0.25rem;">-</div>
         </div>
       </div>
 
       <!-- QR Code & Verification Sharing Section -->
-      <div style="background: rgba(15, 23, 42, 0.75); border: 1px solid var(--dark-border); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center;">
-        <div id="qrcodeContainer" style="background: white; padding: 0.75rem; border-radius: var(--radius-sm); display: inline-flex; justify-content: center; align-items: center;">
+      <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; padding: 1.25rem; margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center;">
+        <div id="qrcodeContainer" style="background: white; padding: 0.75rem; border-radius: 16px; display: inline-flex; justify-content: center; align-items: center;">
           <!-- QR code rendered here -->
         </div>
         <div style="flex: 1; min-width: 240px;">
-          <h3 style="font-size: 1.05rem; margin-bottom: 0.35rem; color: var(--text-main);">Decentralized Passport QR</h3>
+          <h3 style="font-family: var(--syn-font-serif); font-weight: 400; font-size: 1.5rem; margin-bottom: 0.35rem; color: var(--text-main);">Decentralized Passport QR</h3>
           <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">
             Scan with any mobile camera to verify hardware origin or embed on physical product packaging.
           </p>
@@ -126,14 +137,17 @@
         </div>
       </div>
 
-      <!-- IPFS Decentralized Metadata Section -->
-      <div style="background: var(--dark); border-radius: var(--radius-md); padding: 1rem; border: 1px solid var(--dark-border); margin-bottom: 1.5rem;">
-        <h3 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-muted); text-transform: uppercase;">
-          Decentralized IPFS Metadata URI
-        </h3>
-        <div style="display: flex; gap: 0.5rem; align-items: center; word-break: break-all;">
-          <code id="resIpfsUri" style="color: #38bdf8; font-size: 0.85rem; flex: 1;">-</code>
-          <a id="btnIpfsGateway" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; white-space: nowrap;">
+      <!-- IPFS Decentralized Metadata Section (IDE Code Window) -->
+      <div class="synapse-code-window" style="margin-bottom: 1.5rem;">
+        <div class="synapse-code-header">
+          <span class="synapse-code-dot synapse-code-dot--red" aria-hidden="true"></span>
+          <span class="synapse-code-dot synapse-code-dot--yellow" aria-hidden="true"></span>
+          <span class="synapse-code-dot synapse-code-dot--green" aria-hidden="true"></span>
+          <span class="synapse-code-filename">decentralized-metadata.ipfs.json</span>
+        </div>
+        <div class="synapse-code-body" style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+          <code id="resIpfsUri" style="color: #22d3ee; font-size: 0.85rem; flex: 1; min-width: 180px;">-</code>
+          <a id="btnIpfsGateway" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="padding: 0.35rem 0.9rem; font-size: 0.8rem; white-space: nowrap;">
             Open Gateway &rarr;
           </a>
         </div>
@@ -149,9 +163,44 @@
     </div>
   </main>
 
-  <footer>
-    <p>ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js & Pinata IPFS</p>
-    <p style="margin-top: 0.35rem; font-size: 0.8rem;">Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></p>
+  <footer class="synapse-footer">
+    <div class="synapse-footer-inner">
+      <div class="synapse-footer-grid">
+        <div>
+          <div class="synapse-footer-logo">ReLife</div>
+          <p class="synapse-footer-desc">ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js & Pinata IPFS</p>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Portals</div>
+          <ul class="synapse-footer-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="dashboard.html">Role Dashboard</a></li>
+            <li><a href="product.html">Verify Product</a></li>
+            <li><a href="verify.html">Public Lookup</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Supply Chain</div>
+          <ul class="synapse-footer-links">
+            <li><a href="manufacturer.html">Manufacturer</a></li>
+            <li><a href="repair.html">Repair Center</a></li>
+            <li><a href="owner.html">Owner Dashboard</a></li>
+            <li><a href="recycler.html">Recycler Portal</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Governance</div>
+          <ul class="synapse-footer-links">
+            <li><a href="admin.html">Admin Portal</a></li>
+            <li><a href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer">Sepolia Explorer</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="synapse-footer-bottom">
+        <div>Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></div>
+        <div class="synapse-status-pill"><span class="synapse-status-dot" aria-hidden="true"></span> All Systems Operational</div>
+      </div>
+    </div>
   </footer>
 
   <!-- Toast Notification Container -->
@@ -166,5 +215,6 @@
   <script src="contract-data.js?v=1796803700000"></script>
   <!-- Public Verification Page Logic -->
   <script src="js/verify.js?v=1796803700000"></script>
+  <script src="js/reveal.js?v=1796806000000"></script>
 </body>
 </html>

@@ -4,91 +4,60 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ReLife - Digital Product Passport Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/theme.css?v=1796806000000">
   <style>
     .hero {
+      position: relative;
       text-align: center;
-      padding: 3.5rem 1rem 2.5rem 1rem;
-      max-width: 800px;
+      padding: 2.5rem 1rem 2rem;
+      max-width: 920px;
       margin: 0 auto;
     }
-    .hero h1 {
-      font-size: 2.75rem;
-      font-weight: 800;
-      line-height: 1.2;
-      background: linear-gradient(135deg, #10b981, #38bdf8);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 1rem;
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: -40px -20px 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 50% 0%, rgba(139, 92, 246, 0.24), transparent 70%),
+        radial-gradient(ellipse 45% 45% at 15% 55%, rgba(6, 182, 212, 0.14), transparent 70%);
+      pointer-events: none;
+      z-index: -1;
     }
     .hero p {
-      font-size: 1.15rem;
+      font-size: 1.125rem;
+      font-weight: 300;
       color: var(--text-muted);
-      margin-bottom: 2rem;
+      max-width: 680px;
+      margin: 0 auto 2.25rem;
+      line-height: 1.65;
     }
     .hero-actions {
       display: flex;
       justify-content: center;
-      gap: 1rem;
+      align-items: center;
+      gap: 1.25rem;
       flex-wrap: wrap;
     }
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 1rem;
-      margin: 2.5rem 0;
-    }
-    .stat-card {
-      background: var(--bg-card);
-      border: 1px solid var(--dark-border);
-      border-radius: var(--radius-md);
-      padding: 1.25rem;
+    .pillars-heading {
+      font-family: var(--syn-font-serif);
+      font-weight: 400;
+      font-size: clamp(2rem, 4vw, 3rem);
       text-align: center;
-    }
-    .stat-value {
-      font-size: 2rem;
-      font-weight: 800;
-      color: var(--primary);
-    }
-    .stat-label {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-top: 0.25rem;
-    }
-    .feature-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 1.5rem;
-      margin-top: 2rem;
-    }
-    .feature-card {
-      background: var(--bg-card);
-      border: 1px solid var(--dark-border);
-      border-radius: var(--radius-md);
-      padding: 1.5rem;
-      transition: transform 0.2s, border-color 0.2s;
-    }
-    .feature-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--primary);
-    }
-    .feature-icon {
-      font-size: 1.75rem;
-      margin-bottom: 0.75rem;
-    }
-    .feature-card h3 {
-      font-size: 1.15rem;
-      margin-bottom: 0.5rem;
-    }
-    .feature-card p {
-      color: var(--text-muted);
-      font-size: 0.9rem;
+      color: #ffffff;
+      margin-top: 1rem;
     }
   </style>
 </head>
 <body>
+  <!-- Ambient Orbs -->
+  <div class="synapse-orbs" aria-hidden="true">
+    <div class="synapse-orb synapse-orb--violet"></div>
+    <div class="synapse-orb synapse-orb--cyan"></div>
+  </div>
 
   <!-- Navigation Bar -->
   <header class="navbar">
@@ -123,61 +92,98 @@
 
   <!-- Hero Section -->
   <main class="main-content">
-    <div class="hero">
-      <h1>Transparent, Circular Product Lifecycles on Ethereum</h1>
-      <p>
+    <section class="hero">
+      <div class="synapse-eyebrow synapse-stagger synapse-stagger-1">Ethereum Sepolia &bull; Pinata IPFS &bull; ERC AccessControl</div>
+      <h1 class="synapse-hero-title synapse-stagger synapse-stagger-2">Transparent, Circular Product Lifecycles on <span class="synapse-shimmer">Ethereum</span></h1>
+      <p class="synapse-stagger synapse-stagger-3">
         ReLife is a decentralized Digital Product Passport (DPP) system providing immutable origin tracking,
         verifiable repair histories, and anti-counterfeit protection backed by Sepolia and Pinata IPFS.
       </p>
-      <div class="hero-actions">
-        <a href="manufacturer.html" class="btn btn-primary" style="padding: 0.75rem 1.75rem;">
-          Manufacturer Portal &rarr;
-        </a>
-        <a href="product.html" class="btn btn-secondary" style="padding: 0.75rem 1.75rem;">
+      <div class="hero-actions synapse-stagger synapse-stagger-4">
+        <span class="synapse-btn-wrap">
+          <a href="manufacturer.html" class="btn btn-primary">
+            Manufacturer Portal &rarr;
+          </a>
+        </span>
+        <a href="product.html" class="synapse-link-secondary">
           Verify a Product
         </a>
       </div>
-    </div>
+    </section>
 
-    <!-- Live Blockchain Statistics -->
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-value" id="statProducts">&mdash;</div>
-        <div class="stat-label">Total Passports Minted</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-value" id="statNetwork">Sepolia / Local</div>
-        <div class="stat-label">Network</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-value" style="color: var(--secondary);" id="statStorage">IPFS</div>
-        <div class="stat-label">Storage Architecture</div>
+    <!-- Infinite Stats Ticker -->
+    <div class="synapse-ticker" aria-label="Live Blockchain Statistics">
+      <div class="synapse-ticker-track">
+        <div class="synapse-ticker-group">
+          <div class="synapse-ticker-item">
+            <span class="synapse-ticker-label">Total Passports Minted</span>
+            <span class="synapse-ticker-val synapse-ticker-val--accent" id="statProducts">&mdash;</span>
+          </div>
+          <span class="synapse-ticker-sep" aria-hidden="true"></span>
+          <div class="synapse-ticker-item">
+            <span class="synapse-ticker-label">Network</span>
+            <span class="synapse-ticker-val" id="statNetwork">Sepolia / Local</span>
+          </div>
+          <span class="synapse-ticker-sep" aria-hidden="true"></span>
+          <div class="synapse-ticker-item">
+            <span class="synapse-ticker-label">Storage Architecture</span>
+            <span class="synapse-ticker-val synapse-ticker-val--accent" id="statStorage">IPFS</span>
+          </div>
+          <span class="synapse-ticker-sep" aria-hidden="true"></span>
+          <div class="synapse-ticker-item">
+            <span class="synapse-ticker-label">Chain ID</span>
+            <span class="synapse-ticker-val">11155111</span>
+          </div>
+          <span class="synapse-ticker-sep" aria-hidden="true"></span>
+        </div>
+        <div class="synapse-ticker-group" aria-hidden="true">
+          <div class="synapse-ticker-item">
+            <span class="synapse-ticker-label">Network</span>
+            <span class="synapse-ticker-val">Sepolia / Local</span>
+          </div>
+          <span class="synapse-ticker-sep"></span>
+          <div class="synapse-ticker-item">
+            <span class="synapse-ticker-label">Storage Architecture</span>
+            <span class="synapse-ticker-val synapse-ticker-val--accent">IPFS</span>
+          </div>
+          <span class="synapse-ticker-sep"></span>
+          <div class="synapse-ticker-item">
+            <span class="synapse-ticker-label">Chain ID</span>
+            <span class="synapse-ticker-val">11155111</span>
+          </div>
+          <span class="synapse-ticker-sep"></span>
+          <div class="synapse-ticker-item">
+            <span class="synapse-ticker-label">Protocol</span>
+            <span class="synapse-ticker-val">ReLife DPP</span>
+          </div>
+          <span class="synapse-ticker-sep"></span>
+        </div>
       </div>
     </div>
 
     <!-- Core Pillars Grid -->
-    <h2 style="font-size: 1.5rem; margin-top: 2rem; text-align: center;">Circular Product Lifecycle Pillars</h2>
-    <div class="feature-grid">
-      <div class="feature-card">
-        <div class="feature-icon">&#127981;</div>
+    <h2 class="pillars-heading" data-reveal>Circular Product Lifecycle Pillars</h2>
+    <div class="feature-grid synapse-feature-grid">
+      <div class="feature-card synapse-feature-card" data-reveal>
+        <div class="feature-icon synapse-icon-box">&#127981;</div>
         <h3>1. Manufacturing & Origin</h3>
         <p>Certified manufacturers mint passports containing immutable bills of materials, carbon metrics, and cryptographic serial numbers.</p>
       </div>
 
-      <div class="feature-card">
-        <div class="feature-icon">&#128295;</div>
+      <div class="feature-card synapse-feature-card" data-reveal>
+        <div class="feature-icon synapse-icon-box">&#128295;</div>
         <h3>2. Verifiable Maintenance</h3>
         <p>Approved service centers log component replacements and diagnostics directly on-chain in chronological order.</p>
       </div>
 
-      <div class="feature-card">
-        <div class="feature-icon">&#128269;</div>
+      <div class="feature-card synapse-feature-card" data-reveal>
+        <div class="feature-icon synapse-icon-box">&#128269;</div>
         <h3>3. Consumer Verification</h3>
         <p>Anyone can scan a QR code to audit pedigree, authenticity status, and service records without trusting centralized middlemen.</p>
       </div>
 
-      <div class="feature-card">
-        <div class="feature-icon">&#9851;</div>
+      <div class="feature-card synapse-feature-card" data-reveal>
+        <div class="feature-icon synapse-icon-box">&#9851;</div>
         <h3>4. Circular Recycling</h3>
         <p>Authorized recyclers record end-of-life deconstruction, permanently retiring passports to prevent counterfeit reuse.</p>
       </div>
@@ -185,9 +191,44 @@
   </main>
 
   <!-- Footer -->
-  <footer>
-    <p>ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js & Pinata IPFS</p>
-    <p style="margin-top: 0.35rem; font-size: 0.8rem;">Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></p>
+  <footer class="synapse-footer">
+    <div class="synapse-footer-inner">
+      <div class="synapse-footer-grid">
+        <div>
+          <div class="synapse-footer-logo">ReLife</div>
+          <p class="synapse-footer-desc">ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js & Pinata IPFS</p>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Portals</div>
+          <ul class="synapse-footer-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="dashboard.html">Role Dashboard</a></li>
+            <li><a href="product.html">Verify Product</a></li>
+            <li><a href="verify.html">Public Lookup</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Supply Chain</div>
+          <ul class="synapse-footer-links">
+            <li><a href="manufacturer.html">Manufacturer</a></li>
+            <li><a href="repair.html">Repair Center</a></li>
+            <li><a href="owner.html">Owner Dashboard</a></li>
+            <li><a href="recycler.html">Recycler Portal</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="synapse-footer-heading">Governance</div>
+          <ul class="synapse-footer-links">
+            <li><a href="admin.html">Admin Portal</a></li>
+            <li><a href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer">Sepolia Explorer</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="synapse-footer-bottom">
+        <div>Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></div>
+        <div class="synapse-status-pill"><span class="synapse-status-dot" aria-hidden="true"></span> All Systems Operational</div>
+      </div>
+    </div>
   </footer>
 
   <!-- Scripts -->
@@ -195,6 +236,7 @@
   <script src="js/config.js?v=1796803700000"></script>
   <script src="contract-data.js?v=1796803700000"></script>
   <script src="js/wallet.js?v=1796803700000"></script>
+  <script src="js/reveal.js?v=1796806000000"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
       await ReLifeWallet.init();

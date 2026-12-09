@@ -1652,3 +1652,25 @@ When decoupling a Web3 frontend (hosted on **Vercel** at `https://relife-blockch
 
 
 
+
+
+---
+
+## Synapse UI Re-Skin Notes (CSS Architecture & Visual Design)
+
+### 1. Core CSS Concepts Applied
+- **CSS Variables (`--syn-*` custom properties)**: Centralizing colors, font stacks, border opacities, blur levels, and easing curves inside `:root` means the entire dApp theme can be tuned from one file (`frontend/css/theme.css`) while keeping legacy class selectors (`styles.css`) functional.
+- **Glassmorphism & `backdrop-filter`**: Combining translucent dark surfaces (`rgba(10, 10, 10, 0.7)`), `backdrop-filter: blur(16px)`, and low-opacity white borders (`rgba(255, 255, 255, 0.1)`) lets floating nav pills and cards separate cleanly over ambient radial orbs without pure grey borders.
+- **GPU-Friendly `@keyframes`**: Animating only `transform` (`translate3d`, `scale`, `rotate`) and `opacity` for floating orbs, marquee tickers, staggered hero entrances, and conic-gradient shiny borders avoids expensive layout/paint reflows.
+- **Accessibility (`prefers-reduced-motion` & `:focus-visible`)**: Wrapping animations inside `@media (prefers-reduced-motion: reduce)` immediately disables motion for vestibular-sensitive users, and explicit `:focus-visible` violet rings keep keyboard navigation clear.
+
+### 2. Three Viva Questions on CSS Design Systems
+
+#### Q1: Why did we put `theme.css` after `styles.css` and add classes instead of replacing existing classes?
+> **Model Answer**: CSS cascades top-to-bottom, so loading `theme.css` last overrides visual properties cleanly without breaking existing JavaScript selectors or unit tests (`test/frontend.test.js`) that check for `styles.css` and specific IDs/classes. Adding `.synapse-*` classes rather than renaming `.btn` or `.card` guarantees zero behavior regressions.
+
+#### Q2: How does the Shiny Border button work without changing the `<button>` JavaScript click handlers?
+> **Model Answer**: An outer `<span class="synapse-btn-wrap">` acts as a `1px`-padded pill container with `overflow: hidden` and a rotating `conic-gradient` `::before` pseudo-element. The original `<button>` or `<a>` element stays completely intact inside with an opaque `#0a0a0a` background, masking the center so only a `1px` animated neon border ring appears around it.
+
+#### Q3: Why should CSS animations prefer `transform` and `opacity`, and why do we reduce `backdrop-filter` / `blur()` on mobile + honor `prefers-reduced-motion`?
+> **Model Answer**: Properties like `top`, `left`, or `width` trigger browser layout recalculations on every frame, whereas `transform` and `opacity` run on the GPU compositor thread at smooth 60fps. Large `blur()` filters are fill-rate intensive on mobile GPUs, so reducing orb blur at `<= 768px` preserves battery and scrolling smoothness, while `@media (prefers-reduced-motion: reduce)` disables continuous motion for accessibility.
