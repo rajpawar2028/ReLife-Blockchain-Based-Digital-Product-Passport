@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+const fs = require("fs");
 const path = require("path");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
@@ -8,6 +9,22 @@ try {
 } catch (_) {
   // In cloud production containers (Render), environment variables are provided directly by the host
 }
+
+function loadContractData() {
+  const candidates = [
+    path.join(__dirname, "..", "frontend", "contract-data.json"),
+    path.join(__dirname, "contract-data.json"),
+  ];
+  for (const filePath of candidates) {
+    try {
+      if (fs.existsSync(filePath)) {
+        return JSON.parse(fs.readFileSync(filePath, "utf8"));
+      }
+    } catch (_) {}
+  }
+  return {};
+}
+const contractData = loadContractData();
 
 const ipfsRouter = require("./routes/ipfs");
 const authenticityRouter = require("./routes/authenticity");
@@ -172,29 +189,29 @@ app.get("/", (req, res, next) => {
   next();
 });
 
-// Health check and environment diagnostic endpoints (unthrottled for cloud uptime monitors & Render probes)
-app.get("/api/health", (req, res) => {
-  res.status(200).json({
+function buildHealthPayload() {
+  const activeContract = loadContractData();
+  return {
     ok: true,
     status: "healthy",
     state: "ok",
     service: "ReLife IPFS Backend API",
     version: "1.0.0",
+    contractAddress: activeContract.address || contractData.address || null,
+    chainId: activeContract.chainId || contractData.chainId || 11155111,
+    deploymentBlock: activeContract.deploymentBlock || contractData.deploymentBlock || null,
     pinataConfigured: pinataService.isConfigured(),
     timestamp: new Date().toISOString(),
-  });
+  };
+}
+
+// Health check and environment diagnostic endpoints (unthrottled for cloud uptime monitors & Render probes)
+app.get("/api/health", (req, res) => {
+  res.status(200).json(buildHealthPayload());
 });
 
 app.get("/health", (req, res) => {
-  res.status(200).json({
-    ok: true,
-    status: "healthy",
-    state: "ok",
-    service: "ReLife IPFS Backend API",
-    version: "1.0.0",
-    pinataConfigured: pinataService.isConfigured(),
-    timestamp: new Date().toISOString(),
-  });
+  res.status(200).json(buildHealthPayload());
 });
 
 // Upload product metadata JSON to IPFS (per project specification: returns { cid: "ipfs://<CID>" })

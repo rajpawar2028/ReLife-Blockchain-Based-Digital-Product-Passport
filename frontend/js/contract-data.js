@@ -1,21 +1,17 @@
-// Auto-generated configuration for ReLife Smart Contract
+// Auto-generated from frontend/contract-data.json (2026-12-09T08:06:37.016Z)
 (function () {
-  const contractAddress = "0x9600044e058A7492F0121b34E0bbe4cBFD707149";
-  const chainId = 11155111;
-  const apiBase = (typeof window !== "undefined" && window.API_BASE_URL)
+  const resolvedApiBase = (typeof window !== "undefined" && window.API_BASE_URL)
     ? window.API_BASE_URL
     : "https://relife-blockchain-based-digital-product.onrender.com";
-
-  window.RELIFE_CONFIG = {
-    network: "sepolia",
-    chainId: chainId,
-    address: contractAddress,
-    contractAddress: contractAddress,
-    deployer: "0xd75dC45aEDDa24Bc3d3e92B03D75b828f473530E",
-    deployedAt: "2026-11-19T16:05:03.545Z",
-    deploymentBlock: 12169456,
-    apiBase: apiBase,
-    abi: [
+  const cfg = {
+  "network": "sepolia",
+  "chainId": 11155111,
+  "address": "0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0",
+  "deployer": "0xd75dC45aEDDa24Bc3d3e92B03D75b828f473530E",
+  "deployedAt": "2026-12-09T08:06:37.016Z",
+  "deploymentBlock": 12300951,
+  "apiBase": "https://relife-blockchain-based-digital-product.onrender.com",
+  "abi": [
     {
       "inputs": [],
       "stateMutability": "nonpayable",
@@ -2583,6 +2579,9 @@
       "stateMutability": "view",
       "type": "function"
     }
-  ]
+  ],
+  "contractAddress": "0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0"
 };
+  cfg.apiBase = resolvedApiBase;
+  window.RELIFE_CONFIG = cfg;
 })();

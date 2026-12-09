@@ -1,6 +1,6 @@
 const { ethers } = require("ethers");
 require("dotenv").config();
-const contractData = require("../backend/contract-data.json");
+const contractData = require("../frontend/contract-data.json");
 
 async function main() {
   const targetAddress = process.argv[2] || "0xc1cCc031673332956A07e99A14e57631587B12ff";

@@ -30,6 +30,29 @@ document.addEventListener("DOMContentLoaded", async () => {
   let qrInstance = null;
   let currentProductId = null;
 
+  // Hydrate canonical contract-data.json & sync footer Etherscan link
+  try {
+    if (typeof fetch === "function" && window.location?.protocol?.startsWith("http")) {
+      const cfgRes = await fetch(`contract-data.json?v=${Date.now()}`, { cache: "no-store" });
+      if (cfgRes.ok) {
+        const jsonCfg = await cfgRes.json();
+        if (jsonCfg && jsonCfg.address && jsonCfg.abi) {
+          window.RELIFE_CONFIG = {
+            ...jsonCfg,
+            contractAddress: jsonCfg.contractAddress || jsonCfg.address,
+            apiBase: window.API_BASE_URL || jsonCfg.apiBase || "https://relife-blockchain-based-digital-product.onrender.com",
+          };
+        }
+      }
+    }
+  } catch (_) {}
+  const footerLink = document.getElementById("footerContractLink");
+  const activeAddr = window.RELIFE_CONFIG?.contractAddress || window.RELIFE_CONFIG?.address;
+  if (footerLink && activeAddr) {
+    footerLink.textContent = activeAddr;
+    footerLink.href = `https://sepolia.etherscan.io/address/${activeAddr}`;
+  }
+
   function showAlert(type, html) {
     alertCard.className = `alert alert-${type}`;
     alertCard.innerHTML = html;

@@ -84,9 +84,47 @@ const ReLifeWallet = {
   },
 
   /**
+   * Loads canonical contract-data.json and synchronizes window.RELIFE_CONFIG & footer links.
+   */
+  async loadContractConfig() {
+    try {
+      if (typeof fetch === "function" && typeof window !== "undefined" && window.location?.protocol?.startsWith("http")) {
+        const res = await fetch(`contract-data.json?v=${Date.now()}`, { cache: "no-store" });
+        if (res.ok) {
+          const jsonCfg = await res.json();
+          if (jsonCfg && jsonCfg.address && jsonCfg.abi) {
+            const apiBase = window.API_BASE_URL || jsonCfg.apiBase || "https://relife-blockchain-based-digital-product.onrender.com";
+            window.RELIFE_CONFIG = {
+              ...jsonCfg,
+              contractAddress: jsonCfg.contractAddress || jsonCfg.address,
+              apiBase,
+            };
+          }
+        }
+      }
+    } catch (_) {}
+    this.syncFooterContractLink();
+  },
+
+  /**
+   * Updates the footer Sepolia Etherscan contract link from window.RELIFE_CONFIG.
+   */
+  syncFooterContractLink() {
+    if (typeof document === "undefined") return;
+    const addr = window.RELIFE_CONFIG?.contractAddress || window.RELIFE_CONFIG?.address;
+    if (!addr) return;
+    const link = document.getElementById("footerContractLink");
+    if (link) {
+      link.textContent = addr;
+      link.href = `https://sepolia.etherscan.io/address/${addr}`;
+    }
+  },
+
+  /**
    * Initializes the wallet provider and checks for an active session.
    */
   async init() {
+    await this.loadContractConfig();
     const rawProvider = this.getEthereumProvider();
 
     if (!rawProvider) {

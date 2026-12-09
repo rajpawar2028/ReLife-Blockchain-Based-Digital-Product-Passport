@@ -112,5 +112,5 @@ Once onboarded, open the deployed dApp on Laptop B:
 **A**: ReLife enforces Ethereum Sepolia (`11155111`). Click the **"Switch Network"** button on the banner to prompt MetaMask to automatically switch to Sepolia.
 
 ### Q: How do I verify my transaction on Etherscan?
-**A**: Visit verified contract: [https://sepolia.etherscan.io/address/0x9600044e058A7492F0121b34E0bbe4cBFD707149](https://sepolia.etherscan.io/address/0x9600044e058A7492F0121b34E0bbe4cBFD707149)
+**A**: Visit verified contract: [https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0](https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0)
 Click on the **"Events"** tab to see every role assignment and product registration in real time.

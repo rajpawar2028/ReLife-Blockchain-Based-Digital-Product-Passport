@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 require("dotenv").config();
 
-const contractData = require("../backend/contract-data.json");
+const contractData = require("../frontend/contract-data.json");
 
 // Role hash constants
 const DEFAULT_ADMIN_ROLE = ethers.ZeroHash;
@@ -38,12 +38,12 @@ async function main() {
   const contractAddress = contractData.address;
   const contract = new ethers.Contract(contractAddress, contractData.abi, deployer);
 
-  // Parse command line arguments
+  // Parse command line arguments or GRANT_* environment variables
   const args = process.argv.slice(2);
-  let targetAddress = null;
-  let targetRole = null;
-  let orgName = "Authorized Partner";
-  let jsonFilePath = null;
+  let targetAddress = (process.env.GRANT_ADDRESS || "").trim() || null;
+  let targetRole = (process.env.GRANT_ROLE || "").trim().toLowerCase() || null;
+  let orgName = (process.env.GRANT_NAME || "").trim() || "Authorized Partner";
+  let jsonFilePath = (process.env.GRANT_FILE || "").trim() || null;
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--address" && args[i + 1]) targetAddress = args[i + 1];

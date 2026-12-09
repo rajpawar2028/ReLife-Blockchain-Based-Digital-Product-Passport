@@ -118,13 +118,13 @@ flowchart TD
 
 The ReLife core contract is deployed and verified on Ethereum Sepolia:
 
-* **Contract Address**: [`0x9600044e058A7492F0121b34E0bbe4cBFD707149`](https://sepolia.etherscan.io/address/0x9600044e058A7492F0121b34E0bbe4cBFD707149)
+* **Contract Address**: [`0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0`](https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0)
 * **Contract Administrator**: `0xd75dC45aEDDa24Bc3d3e92B03D75b828f473530E`
-* **Deployment Block Number**: `12169456`
+* **Deployment Block Number**: `12300951`
 * **Network**: Ethereum Sepolia Testnet
 * **Chain ID**: `11155111` (`0xaa36a7`)
-* **Bytecode Verified**: 24,140 bytes deployed on-chain (`getCode != "0x"`)
-* **Live Etherscan Explorer**: [View Verified Contract on Sepolia Etherscan](https://sepolia.etherscan.io/address/0x9600044e058A7492F0121b34E0bbe4cBFD707149)
+* **Bytecode Verified**: 28,188 bytes deployed on-chain (`getCode != "0x"`)
+* **Live Etherscan Explorer**: [View Verified Contract on Sepolia Etherscan](https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0)
 
 ---
 
@@ -289,7 +289,7 @@ npx hardhat run scripts/deploy.js --network sepolia
 ```bash
 npx hardhat verify --network sepolia <DEPLOYED_CONTRACT_ADDRESS>
 ```
-*Example verified contract on Sepolia: [`0x9600044e058A7492F0121b34E0bbe4cBFD707149`](https://sepolia.etherscan.io/address/0x9600044e058A7492F0121b34E0bbe4cBFD707149#code)*
+*Example verified contract on Sepolia: [`0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0`](https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0#code)*
 
 ### 7. Backend & Frontend Run Steps
 

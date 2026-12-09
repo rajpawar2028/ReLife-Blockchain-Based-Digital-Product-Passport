@@ -79,10 +79,9 @@
     - Added contract address exporter to `frontend/js/contract-address.json` in `scripts/deploy.js`.
   - Ran full test suite across 29 test suites: **356 passing tests** with 100% success rate!
   - **Live Sepolia Deployment & Artifact Export**:
-    - Deployed production contract (with all 6 Quality & Security areas and 7 Advanced Features) to Ethereum Sepolia at [`0x9600044e058A7492F0121b34E0bbe4cBFD707149`](https://sepolia.etherscan.io/address/0x9600044e058A7492F0121b34E0bbe4cBFD707149).
-    - Verified bytecode confirmed on-chain (24,140 bytes deployed, `getCode != "0x"`, deployment block `12169456`).
-    - Synchronized single frontend configuration in `frontend/contract-data.json` and `frontend/contract-data.js` (`window.RELIFE_CONFIG`).
-    - Synchronized backend ABI and address in `backend/contract-data.json`.
+    - Deployed production contract (with all 6 Quality & Security areas and 7 Advanced Features) to Ethereum Sepolia at [`0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0`](https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0).
+    - Verified bytecode confirmed on-chain (28,188 bytes deployed, `getCode != "0x"`, deployment block `12300951`).
+    - Synchronized single canonical configuration in `frontend/contract-data.json` (plus `frontend/contract-data.js`, `frontend/js/contract-data.js`, `deployment.sepolia.json`, and `backend/contract-data.json`).
   - **Presentation Resources**: Updated [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md) with an end-to-end 5-minute presentation talk track matching the exact feature sequence.
 - **What is broken / blockers**: None. 100% of all features, tests, and deployment deliverables are complete.
 - **Next Step**: Project ready for evaluation, viva defense, and live demonstration!
