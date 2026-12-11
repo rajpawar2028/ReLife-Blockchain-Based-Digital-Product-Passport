@@ -6,36 +6,33 @@
   <title>ReLife - Product Owner Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/theme.css?v=1796806000000">
+  <link rel="stylesheet" href="css/theme.css?v=1796950000000">
   <style>
     .owner-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-      gap: 1.5rem;
-      margin-top: 1.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+      gap: 1.25rem;
+      margin-top: 1.25rem;
     }
     .owner-card {
-      background: rgba(255, 255, 255, 0.02);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: rgba(15, 23, 42, 0.62);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 24px;
-      padding: 1.75rem;
+      padding: 1.5rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.45s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+      transition: transform 0.2s ease-in-out, border-color 0.2s ease-in-out;
     }
     .owner-card:hover {
-      transform: translateY(-6px);
-      border-color: rgba(139, 92, 246, 0.4);
-      box-shadow: 0 0 20px -10px rgba(139, 92, 246, 0.4);
+      transform: translateY(-2px);
+      border-color: rgba(6, 182, 212, 0.45);
     }
     .transfer-form {
-      background: rgba(8, 8, 8, 0.8);
-      border: 1px dashed rgba(139, 92, 246, 0.4);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px dashed rgba(6, 182, 212, 0.45);
       border-radius: 16px;
       padding: 1rem;
       margin-top: 1rem;
@@ -44,144 +41,167 @@
     .history-list {
       margin-top: 0.75rem;
       font-size: 0.85rem;
-      color: var(--text-muted);
-      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      color: var(--gd-muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
       padding-top: 0.75rem;
     }
   </style>
 </head>
-<body>
-  <!-- Ambient Orbs -->
-  <div class="synapse-orbs" aria-hidden="true">
-    <div class="synapse-orb synapse-orb--violet"></div>
-    <div class="synapse-orb synapse-orb--cyan"></div>
+<body class="gd-page">
+  <!-- Mobile Top Bar -->
+  <div class="gd-mobile-bar">
+    <a href="index.html" class="gd-brand" style="border-bottom: none; padding: 0; margin: 0;">
+      <span class="gd-brand-icon" aria-hidden="true">&#9851;</span>
+      <div>
+        <div class="gd-brand-name">ReLife</div>
+      </div>
+    </a>
+    <button type="button" id="gdSidebarToggle" class="gd-menu-btn" aria-controls="gdSidebar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      Menu
+    </button>
   </div>
+  <div id="gdSidebarBackdrop" class="gd-sidebar-backdrop"></div>
 
-  <!-- Navigation Bar -->
-  <header class="navbar">
-    <div class="nav-container">
-      <a href="index.html" class="logo-area">
-        <div class="logo-icon">&#9851;</div>
-        <span class="logo-text">ReLife</span>
-        <span class="logo-tag">Passport</span>
-      </a>
+  <div class="gd-shell">
+    <!-- Zone 1: Navigation Sidebar (256px) -->
+    <aside id="gdSidebar" class="gd-sidebar" aria-label="Primary Navigation">
+      <div>
+        <a href="index.html" class="gd-brand logo-area">
+          <div class="gd-brand-icon logo-icon" aria-hidden="true">&#9851;</div>
+          <div>
+            <div class="gd-brand-name logo-text">ReLife</div>
+            <div class="gd-brand-sub logo-tag">Passport</div>
+          </div>
+        </a>
 
-      <nav>
-        <ul class="nav-links">
-          <li><a href="index.html" class="nav-link">Home</a></li>
-          <li><a href="manufacturer.html" class="nav-link">Manufacturer</a></li>
-          <li><a href="repair.html" class="nav-link">Repair Center</a></li>
-          <li><a href="owner.html" class="nav-link active">Owner Dashboard</a></li>
-          <li><a href="recycler.html" class="nav-link">Recycler Portal</a></li>
-          <li><a href="product.html" class="nav-link">Verify Product</a></li>
-          <li><a href="admin.html" class="nav-link">Admin Portal</a></li>
-        </ul>
-      </nav>
+        <nav>
+          <ul class="gd-nav-list nav-links">
+            <li><a href="index.html" class="gd-nav-link nav-link">Home</a></li>
+            <li><a href="manufacturer.html" class="gd-nav-link nav-link">Manufacturer</a></li>
+            <li><a href="repair.html" class="gd-nav-link nav-link">Repair Center</a></li>
+            <li><a href="owner.html" class="gd-nav-link nav-link active">Owner Dashboard</a></li>
+            <li><a href="recycler.html" class="gd-nav-link nav-link">Recycler Portal</a></li>
+            <li><a href="product.html" class="gd-nav-link nav-link">Verify Product</a></li>
+            <li><a href="admin.html" class="gd-nav-link nav-link">Admin Portal</a></li>
+          </ul>
+        </nav>
+      </div>
 
-      <div class="wallet-section">
-        <span id="headerRoleBadge" class="badge" style="display: none;"></span>
-        <div id="walletBadge">
-          <span class="badge badge-warning">Disconnected</span>
+      <!-- Bottom Wallet Profile Card -->
+      <div class="gd-profile-card wallet-section">
+        <div class="gd-profile-top">
+          <div class="gd-avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4"/><path d="M4 6v12c0 1.1.9 2 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4h-4z"/></svg>
+          </div>
+          <div class="gd-profile-badges">
+            <span id="headerRoleBadge" class="badge" style="display: none;"></span>
+            <div id="walletBadge">
+              <span class="badge badge-warning">Disconnected</span>
+            </div>
+          </div>
         </div>
         <button id="connectWalletBtn" class="btn btn-primary">Connect Wallet</button>
       </div>
-    </div>
-  </header>
+    </aside>
 
-  <!-- Main Container -->
-  <main class="main-content">
-    <div class="page-header">
-      <h1 class="page-title">Product Owner Dashboard</h1>
-      <p class="page-subtitle">Manage authentic products registered in your wallet, view active warranties, and transfer ownership on-chain.</p>
-    </div>
+    <!-- Zone 2 + 3: Workspace -->
+    <div class="gd-workspace">
+      <!-- Header -->
+      <header class="gd-header">
+        <div>
+          <h1 class="gd-header-title page-title">Product Owner Dashboard</h1>
+          <p class="gd-header-subtitle page-subtitle">Manage authentic products registered in your wallet, view active warranties, and transfer ownership on-chain.</p>
+        </div>
+        <div class="gd-header-pill" title="0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span>Sepolia:</span>
+          <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" title="0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a>
+        </div>
+      </header>
 
-    <!-- State 1: Wallet Disconnected -->
-    <div id="authSection" class="card synapse-stagger synapse-stagger-1" style="text-align: center; padding: 3rem 1.5rem;">
-      <h2 style="font-family: var(--syn-font-serif); font-weight: 400; font-size: 2rem; margin-bottom: 0.75rem;">Connect Wallet to View Your Passports</h2>
-      <p style="color: var(--text-muted); max-width: 500px; margin: 0 auto 1.5rem auto;">
-        Connect your MetaMask wallet to view products you authentically own on the Ethereum blockchain.
-      </p>
-      <span class="synapse-btn-wrap synapse-btn-wrap--compact">
-        <button onclick="document.getElementById('connectWalletBtn').click()" class="btn btn-primary">
-          Connect MetaMask
-        </button>
-      </span>
-    </div>
-
-    <!-- Status Alert Card -->
-    <div id="txStatusCard" class="alert" style="display: none;">
-      <span id="txStatusMessage"></span>
-    </div>
-
-    <!-- State 2: Products List -->
-    <div id="dashboardSection" style="display: none;">
-      <!-- Incoming Pending Transfers Section -->
-      <div id="incomingTransfersSection" style="display: none; margin-bottom: 2rem;">
-        <div style="background: rgba(6, 182, 212, 0.08); backdrop-filter: blur(16px); border: 1px solid rgba(6, 182, 212, 0.35); border-radius: 24px; padding: 1.5rem; margin-bottom: 1.5rem;">
-          <h2 style="color: #22d3ee; font-family: var(--syn-font-serif); font-weight: 400; font-size: 1.65rem; margin-bottom: 0.25rem;">&#128229; Incoming Transfers Awaiting Your Acceptance</h2>
-          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
-            These product passports have been offered to your wallet. Click "Accept Transfer" to claim ownership on-chain.
+      <!-- Scrollable Workspace Content -->
+      <main class="gd-scroll-area gd-scroll main-content" style="margin: 0; padding: 0; max-width: 100%;">
+        <!-- State 1: Wallet Disconnected -->
+        <div id="authSection" class="gd-main-card" style="text-align: center; padding: 3rem 1.5rem; align-items: center; overflow: visible;">
+          <h2 style="font-size: 1.55rem; font-weight: 800; margin-bottom: 0.75rem; color: var(--gd-text);">Connect Wallet to View Your Passports</h2>
+          <p style="color: var(--gd-muted); max-width: 500px; margin: 0 auto 1.5rem auto;">
+            Connect your MetaMask wallet to view products you authentically own on the Ethereum blockchain.
           </p>
-          <div id="incomingGrid" class="owner-grid"></div>
+          <button onclick="document.getElementById('connectWalletBtn').click()" class="btn btn-primary" style="min-height: 48px; padding: 0 1.75rem;">
+            Connect MetaMask
+          </button>
         </div>
-      </div>
 
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-        <div>
-          <h2>Owned Products (<span id="ownedCount">0</span>)</h2>
-          <span style="font-size: 0.85rem; color: var(--text-muted);">Verified cryptographically against current ownership records.</span>
+        <!-- Status Alert Card -->
+        <div id="txStatusCard" class="alert" style="display: none; border-radius: 24px;">
+          <span id="txStatusMessage"></span>
         </div>
-        <button id="refreshBtn" class="btn btn-secondary">&#8635; Refresh Assets</button>
-      </div>
 
-      <div id="emptyNotice" class="card" style="display: none; text-align: center; margin-top: 1.5rem; padding: 2.5rem;">
-        <p style="color: var(--text-muted);">No products currently owned by this wallet address.</p>
-      </div>
+        <!-- State 2: Products List + Summary Sidebar -->
+        <div id="dashboardSection" style="display: none;">
+          <div class="gd-body-grid" style="align-items: start;">
+            <!-- Left Zone 2: Main Glass Dashboard Card -->
+            <section class="gd-main-card gd-scroll" style="overflow: visible;" aria-label="Owned Products">
+              <!-- Incoming Pending Transfers Section -->
+              <div id="incomingTransfersSection" style="display: none; margin-bottom: 1.75rem;">
+                <div style="background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.35); border-radius: 24px; padding: 1.35rem;">
+                  <h2 style="color: var(--gd-cyan-400); font-weight: 800; font-size: 1.2rem; margin-bottom: 0.3rem;">&#128229; Incoming Transfers Awaiting Your Acceptance</h2>
+                  <p style="font-size: 0.85rem; color: var(--gd-muted); margin-bottom: 1rem;">
+                    These product passports have been offered to your wallet. Click "Accept Transfer" to claim ownership on-chain.
+                  </p>
+                  <div id="incomingGrid" class="owner-grid"></div>
+                </div>
+              </div>
 
-      <div id="productsGrid" class="owner-grid"></div>
+              <div class="card-header" style="border-bottom: 1px solid var(--gd-border); padding-bottom: 1rem; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                <div>
+                  <h2 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--gd-text);">Owned Products (<span id="ownedCount">0</span>)</h2>
+                  <span style="font-size: 0.85rem; color: var(--gd-muted);">Verified cryptographically against current ownership records.</span>
+                </div>
+              </div>
+
+              <div id="emptyNotice" class="card" style="display: none; text-align: center; margin-top: 1.25rem; padding: 2.5rem;">
+                <p style="color: var(--gd-muted);">No products currently owned by this wallet address.</p>
+              </div>
+
+              <div id="productsGrid" class="owner-grid"></div>
+
+              <footer class="gd-footer-note" style="margin-top: 2rem;">
+                <span>ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js &amp; Pinata IPFS</span>
+                <a href="dashboard.html" style="color: var(--gd-cyan-400); text-decoration: none; font-weight: 600;">Dashboard &rarr;</a>
+              </footer>
+            </section>
+
+            <!-- Zone 3: Right Summary Sidebar (384px) -->
+            <aside class="gd-summary" style="overflow: visible;" aria-label="Ownership Summary and Refresh">
+              <!-- Preview Card -->
+              <div class="gd-preview-card">
+                <div class="gd-preview-head">
+                  <span class="gd-section-label" style="margin: 0;">Owned Products</span>
+                  <span class="gd-pulse-dot" aria-hidden="true"></span>
+                </div>
+                <div class="gd-preview-figure" data-mirror-from="ownedCount" data-mirror-fallback="0">0</div>
+                <div class="gd-mini-stats" style="grid-template-columns: 1fr;">
+                  <div>
+                    <div class="gd-mini-stat-label">Ownership Proof</div>
+                    <div class="gd-mini-stat-val" style="font-family: var(--gd-font-sans); color: var(--gd-muted); font-weight: 400;">Verified cryptographically against current ownership records.</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Stack -->
+              <div class="gd-action-card">
+                <div class="gd-mega-wrap">
+                  <button id="refreshBtn" class="btn btn-secondary gd-mega-btn--native">&#8635; Refresh Assets</button>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </main>
     </div>
-  </main>
-
-  <!-- Footer -->
-  <footer class="synapse-footer">
-    <div class="synapse-footer-inner">
-      <div class="synapse-footer-grid">
-        <div>
-          <div class="synapse-footer-logo">ReLife</div>
-          <p class="synapse-footer-desc">ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js & Pinata IPFS</p>
-        </div>
-        <div>
-          <div class="synapse-footer-heading">Portals</div>
-          <ul class="synapse-footer-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="dashboard.html">Role Dashboard</a></li>
-            <li><a href="product.html">Verify Product</a></li>
-            <li><a href="verify.html">Public Lookup</a></li>
-          </ul>
-        </div>
-        <div>
-          <div class="synapse-footer-heading">Supply Chain</div>
-          <ul class="synapse-footer-links">
-            <li><a href="manufacturer.html">Manufacturer</a></li>
-            <li><a href="repair.html">Repair Center</a></li>
-            <li><a href="owner.html">Owner Dashboard</a></li>
-            <li><a href="recycler.html">Recycler Portal</a></li>
-          </ul>
-        </div>
-        <div>
-          <div class="synapse-footer-heading">Governance</div>
-          <ul class="synapse-footer-links">
-            <li><a href="admin.html">Admin Portal</a></li>
-            <li><a href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer">Sepolia Explorer</a></li>
-          </ul>
-        </div>
-      </div>
-      <div class="synapse-footer-bottom">
-        <div>Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></div>
-        <div class="synapse-status-pill"><span class="synapse-status-dot" aria-hidden="true"></span> All Systems Operational</div>
-      </div>
-    </div>
-  </footer>
+  </div>
 
   <!-- Scripts -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.5/ethers.umd.min.js"></script>
@@ -189,7 +209,6 @@
   <script src="contract-data.js?v=1796803700000"></script>
   <script src="js/wallet.js?v=1796803700000"></script>
   <script src="js/owner.js?v=1796803700000"></script>
-  <script src="js/reveal.js?v=1796806000000"></script>
+  <script src="js/ui-shell.js?v=1796950000000"></script>
 </body>
 </html>
-

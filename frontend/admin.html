@@ -6,412 +6,405 @@
   <title>ReLife - Admin Portal & Role Governance</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/theme.css?v=1796806000000">
+  <link rel="stylesheet" href="css/theme.css?v=1796950000000">
   <style>
-    .admin-stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 1rem;
-      margin-bottom: 2rem;
-    }
-    .admin-stat-card {
-      background: rgba(8, 8, 8, 0.8);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 20px;
-      padding: 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-    }
-    .admin-stat-label {
-      font-size: 0.7rem;
-      color: #a3a3a3;
-      text-transform: uppercase;
-      letter-spacing: 0.2em;
-    }
-    .admin-stat-val {
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--text-main);
-    }
     .onboarding-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-      gap: 1.5rem;
-      margin-bottom: 2.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+      gap: 1.25rem;
     }
     .onboarding-card {
-      background: rgba(255, 255, 255, 0.02);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: rgba(15, 23, 42, 0.58);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 24px;
-      padding: 1.75rem;
+      padding: 1.4rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.45s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+      transition: transform 0.2s ease-in-out, border-color 0.2s ease-in-out;
     }
     .onboarding-card:hover {
-      transform: translateY(-6px);
-      border-color: rgba(139, 92, 246, 0.4);
-      box-shadow: 0 0 20px -10px rgba(139, 92, 246, 0.4);
+      transform: translateY(-2px);
+      border-color: rgba(6, 182, 212, 0.45);
     }
     .onboarding-card h3 {
-      font-family: var(--syn-font-serif);
-      font-weight: 400;
-      font-size: 1.6rem;
-      color: #ffffff;
-      margin-bottom: 0.5rem;
+      font-family: var(--gd-font-sans);
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: #f8fafc;
+      margin-bottom: 0.45rem;
       display: flex;
       align-items: center;
       gap: 0.5rem;
     }
     .onboarding-desc {
-      font-size: 0.875rem;
-      color: #a3a3a3;
-      margin-bottom: 1.25rem;
+      font-size: 0.84rem;
+      color: var(--gd-muted);
+      margin-bottom: 1.15rem;
+      line-height: 1.5;
     }
     .role-actions {
       display: flex;
       gap: 0.75rem;
       flex-wrap: wrap;
-      margin-top: 1rem;
+      margin-top: 1.15rem;
     }
     .status-box {
       margin-top: 1rem;
       padding: 0.85rem 1rem;
       border-radius: 14px;
-      background: rgba(8, 8, 8, 0.8);
+      background: rgba(15, 23, 42, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.1);
       font-size: 0.875rem;
       display: none;
     }
   </style>
 </head>
-<body>
-  <!-- Ambient Orbs -->
-  <div class="synapse-orbs" aria-hidden="true">
-    <div class="synapse-orb synapse-orb--violet"></div>
-    <div class="synapse-orb synapse-orb--cyan"></div>
+<body class="gd-page">
+  <!-- Mobile Top Bar -->
+  <div class="gd-mobile-bar">
+    <a href="index.html" class="gd-brand" style="border-bottom: none; padding: 0; margin: 0;">
+      <span class="gd-brand-icon" aria-hidden="true">&#9851;</span>
+      <div>
+        <div class="gd-brand-name">ReLife</div>
+      </div>
+    </a>
+    <button type="button" id="gdSidebarToggle" class="gd-menu-btn" aria-controls="gdSidebar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      Menu
+    </button>
   </div>
+  <div id="gdSidebarBackdrop" class="gd-sidebar-backdrop"></div>
 
-  <!-- Navigation Bar -->
-  <header class="navbar">
-    <div class="nav-container">
-      <a href="index.html" class="logo-area">
-        <div class="logo-icon">&#9851;</div>
-        <span class="logo-text">ReLife</span>
-        <span class="logo-tag">Passport</span>
-      </a>
+  <div class="gd-shell">
+    <!-- Zone 1: Navigation Sidebar (256px) -->
+    <aside id="gdSidebar" class="gd-sidebar" aria-label="Primary Navigation">
+      <div>
+        <a href="index.html" class="gd-brand logo-area">
+          <div class="gd-brand-icon logo-icon" aria-hidden="true">&#9851;</div>
+          <div>
+            <div class="gd-brand-name logo-text">ReLife</div>
+            <div class="gd-brand-sub logo-tag">Passport</div>
+          </div>
+        </a>
 
-      <nav>
-        <ul class="nav-links">
-          <li><a href="index.html" class="nav-link">Home</a></li>
-          <li><a href="manufacturer.html" class="nav-link">Manufacturer</a></li>
-          <li><a href="repair.html" class="nav-link">Repair Center</a></li>
-          <li><a href="owner.html" class="nav-link">Owner Dashboard</a></li>
-          <li><a href="recycler.html" class="nav-link">Recycler Portal</a></li>
-          <li><a href="product.html" class="nav-link">Verify Product</a></li>
-          <li><a href="admin.html" class="nav-link active">Admin Portal</a></li>
-        </ul>
-      </nav>
+        <nav>
+          <ul class="gd-nav-list nav-links">
+            <li><a href="index.html" class="gd-nav-link nav-link">Home</a></li>
+            <li><a href="manufacturer.html" class="gd-nav-link nav-link">Manufacturer</a></li>
+            <li><a href="repair.html" class="gd-nav-link nav-link">Repair Center</a></li>
+            <li><a href="owner.html" class="gd-nav-link nav-link">Owner Dashboard</a></li>
+            <li><a href="recycler.html" class="gd-nav-link nav-link">Recycler Portal</a></li>
+            <li><a href="product.html" class="gd-nav-link nav-link">Verify Product</a></li>
+            <li><a href="admin.html" class="gd-nav-link nav-link active">Admin Portal</a></li>
+          </ul>
+        </nav>
+      </div>
 
-      <div class="wallet-section">
-        <span id="headerRoleBadge" class="badge" style="display: none;"></span>
-        <div id="walletBadge">
-          <span class="badge badge-warning">Disconnected</span>
+      <!-- Bottom Wallet Profile Card -->
+      <div class="gd-profile-card wallet-section">
+        <div class="gd-profile-top">
+          <div class="gd-avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4"/><path d="M4 6v12c0 1.1.9 2 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4h-4z"/></svg>
+          </div>
+          <div class="gd-profile-badges">
+            <span id="headerRoleBadge" class="badge" style="display: none;"></span>
+            <div id="walletBadge">
+              <span class="badge badge-warning">Disconnected</span>
+            </div>
+          </div>
         </div>
         <button id="connectWalletBtn" class="btn btn-primary">Connect Wallet</button>
       </div>
-    </div>
-  </header>
+    </aside>
 
-  <!-- Main Container -->
-  <main class="main-content">
-    <div class="page-header">
-      <h1 class="page-title">Admin Portal &amp; Role Governance</h1>
-      <p class="page-subtitle">
-        Onboard supply chain participants, issue cryptographic roles, and inspect participant registrations on Ethereum.
-      </p>
-    </div>
-
-    <!-- Alert / Notification Banner -->
-    <div id="adminAlert" class="alert" style="display: none;"></div>
-
-    <!-- State 1: Wallet Disconnected Prompt -->
-    <div id="authSection" class="card synapse-stagger synapse-stagger-1" style="text-align: center; padding: 3rem 1.5rem;">
-      <h2 style="font-family: var(--syn-font-serif); font-weight: 400; font-size: 2rem; margin-bottom: 0.75rem;">Connect Contract Administrator Wallet</h2>
-      <p style="color: var(--text-muted); max-width: 540px; margin: 0 auto 1.5rem auto;">
-        Access to role assignment and participant onboarding is cryptographically protected. Connect the wallet holding
-        <code>DEFAULT_ADMIN_ROLE</code> (deployer address) to proceed.
-      </p>
-      <span class="synapse-btn-wrap synapse-btn-wrap--compact">
-        <button onclick="document.getElementById('connectWalletBtn').click()" class="btn btn-primary">
-          Connect Admin Wallet
-        </button>
-      </span>
-    </div>
-
-    <!-- State 2: Wallet Connected but Unauthorized -->
-    <div id="unauthorizedSection" class="card" style="display: none; border-color: var(--danger); text-align: center; padding: 3rem 1.5rem;">
-      <div style="font-size: 2.5rem; margin-bottom: 1rem;">&#9888;</div>
-      <h2 style="color: var(--danger); margin-bottom: 0.75rem;">Access Denied: Admin Role Required</h2>
-      <p style="color: var(--text-muted); max-width: 600px; margin: 0 auto 1.5rem auto;">
-        Connected account <code id="unauthAccount" style="color: #cbd5e1; word-break: break-all;"></code> does not hold the
-        <strong>DEFAULT_ADMIN_ROLE</strong> on the ReLife smart contract. Only designated administrators can onboard partners or modify permissions.
-      </p>
-      <p style="font-size: 0.85rem; color: var(--text-muted);">
-        Please switch to the contract deployer account in MetaMask.
-      </p>
-    </div>
-
-    <!-- State 3: Admin Workspace -->
-    <div id="adminWorkspace" style="display: none;">
-      
-      <!-- Admin Overview Stats -->
-      <div class="admin-stats">
-        <div class="admin-stat-card">
-          <span class="admin-stat-label">Admin Account</span>
-          <span id="statAdminAddress" class="admin-stat-val" style="font-size: 0.95rem; font-family: monospace; word-break: break-all;">-</span>
-        </div>
-        <div class="admin-stat-card">
-          <span class="admin-stat-label">Contract Address</span>
-          <span id="statContractAddress" class="admin-stat-val" style="font-size: 0.95rem; font-family: monospace; word-break: break-all;">-</span>
-        </div>
-        <div class="admin-stat-card">
-          <span class="admin-stat-label">Network / Chain ID</span>
-          <span id="statNetwork" class="admin-stat-val" style="font-size: 1.1rem; color: var(--primary);">-</span>
-        </div>
-      </div>
-
-      <!-- Section: Emergency Circuit Breaker (Pausable) -->
-      <div class="card" style="margin-bottom: 2rem; border-left: 4px solid var(--warning); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <!-- Zone 2 + 3: Workspace -->
+    <div class="gd-workspace">
+      <!-- Header -->
+      <header class="gd-header">
         <div>
-          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.35rem;">
-            <h2 style="font-size: 1.25rem; margin: 0;">Emergency Circuit Breaker</h2>
-            <span id="pauseStatusBadge" class="badge badge-success">Checking Status...</span>
-          </div>
-          <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0; max-width: 650px;">
-            Halt or resume all state-changing smart contract operations (minting, transfers, updates, repairs, recycling). Read-only product passport verification remains active at all times.
+          <h1 class="gd-header-title page-title">Admin Portal &amp; Role Governance</h1>
+          <p class="gd-header-subtitle page-subtitle">
+            Onboard supply chain participants, issue cryptographic roles, and inspect participant registrations on Ethereum.
           </p>
         </div>
-        <div>
-          <button id="btnTogglePause" class="btn btn-warning" style="white-space: nowrap; font-weight: 600;">
-            Pause Contract
+        <div class="gd-header-pill" title="0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span>Sepolia:</span>
+          <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" title="0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a>
+        </div>
+      </header>
+
+      <!-- Scrollable Workspace Content -->
+      <main class="gd-scroll-area gd-scroll main-content" style="margin: 0; padding: 0; max-width: 100%;">
+        <!-- Alert / Notification Banner -->
+        <div id="adminAlert" class="alert" style="display: none; border-radius: 24px;"></div>
+
+        <!-- State 1: Wallet Disconnected Prompt -->
+        <div id="authSection" class="gd-main-card" style="text-align: center; padding: 3rem 1.5rem; align-items: center; overflow: visible;">
+          <h2 style="font-size: 1.55rem; font-weight: 800; margin-bottom: 0.75rem; color: var(--gd-text);">Connect Contract Administrator Wallet</h2>
+          <p style="color: var(--gd-muted); max-width: 540px; margin: 0 auto 1.5rem auto;">
+            Access to role assignment and participant onboarding is cryptographically protected. Connect the wallet holding
+            <code>DEFAULT_ADMIN_ROLE</code> (deployer address) to proceed.
+          </p>
+          <button onclick="document.getElementById('connectWalletBtn').click()" class="btn btn-primary" style="min-height: 48px; padding: 0 1.75rem;">
+            Connect Admin Wallet
           </button>
         </div>
-      </div>
 
-      <!-- Section: Participant Onboarding -->
-      <h2 style="font-family: var(--syn-font-serif); font-weight: 400; margin-bottom: 1.25rem; font-size: 2rem;">Onboard Lifecycle Participants</h2>
-      <div class="onboarding-grid">
-        
-        <!-- Onboarding Form 1: Manufacturer -->
-        <div class="onboarding-card">
-          <div>
-            <h3><span>&#127981;</span> Register Manufacturer</h3>
-            <p class="onboarding-desc">
-              Grants <code>MANUFACTURER_ROLE</code> to mint new Digital Product Passports and register hardware serials.
-            </p>
-            <form id="formRegisterMfg">
-              <div class="form-group" style="margin-bottom: 0.75rem;">
-                <label for="mfgAddress">Manufacturer Wallet Address <span class="required">*</span></label>
-                <input type="text" id="mfgAddress" placeholder="0x..." required pattern="^0x[a-fA-F0-9]{40}$">
-              </div>
-              <div class="form-group" style="margin-bottom: 1rem;">
-                <label for="mfgName">Organization / Brand Name <span class="required">*</span></label>
-                <input type="text" id="mfgName" placeholder="e.g. Fairphone B.V." required>
-              </div>
-              <button type="submit" id="btnRegisterMfg" class="btn btn-primary" style="width: 100%;">
-                Register Manufacturer
-              </button>
-            </form>
-          </div>
+        <!-- State 2: Wallet Connected but Unauthorized -->
+        <div id="unauthorizedSection" class="gd-main-card" style="display: none; border-color: rgba(239, 68, 68, 0.5); text-align: center; padding: 3rem 1.5rem; overflow: visible;">
+          <div style="font-size: 2.5rem; margin-bottom: 1rem;">&#9888;</div>
+          <h2 style="color: #f87171; margin-bottom: 0.75rem;">Access Denied: Admin Role Required</h2>
+          <p style="color: var(--gd-muted); max-width: 600px; margin: 0 auto 1.5rem auto;">
+            Connected account <code id="unauthAccount" style="color: #cbd5e1; word-break: break-all;"></code> does not hold the
+            <strong>DEFAULT_ADMIN_ROLE</strong> on the ReLife smart contract. Only designated administrators can onboard partners or modify permissions.
+          </p>
+          <p style="font-size: 0.85rem; color: var(--gd-muted);">
+            Please switch to the contract deployer account in MetaMask.
+          </p>
         </div>
 
-        <!-- Onboarding Form 2: Repair Center -->
-        <div class="onboarding-card">
-          <div>
-            <h3><span>&#128295;</span> Register Repair Center</h3>
-            <p class="onboarding-desc">
-              Grants <code>REPAIR_CENTER_ROLE</code> allowing certified repair facilities to log immutable service records.
-            </p>
-            <form id="formRegisterRepair">
-              <div class="form-group" style="margin-bottom: 0.75rem;">
-                <label for="repairAddress">Repair Center Wallet Address <span class="required">*</span></label>
-                <input type="text" id="repairAddress" placeholder="0x..." required pattern="^0x[a-fA-F0-9]{40}$">
+        <!-- State 3: Admin Workspace -->
+        <div id="adminWorkspace" style="display: none;">
+          <div class="gd-body-grid" style="align-items: start;">
+            <!-- Left Zone 2: Tabbed Governance & Onboarding Glass Card -->
+            <section class="gd-main-card gd-scroll" style="overflow: visible;" aria-label="Onboarding and Role Governance">
+              <div class="gd-tabs" role="tablist" aria-label="Admin Operations">
+                <button type="button" class="gd-tab-btn is-active" data-tab-target="onboarding" role="tab" aria-selected="true">Onboard Lifecycle Participants</button>
+                <button type="button" class="gd-tab-btn" data-tab-target="governance" role="tab" aria-selected="false">Direct Role Governance &amp; Revocation</button>
               </div>
-              <div class="form-group" style="margin-bottom: 1rem;">
-                <label for="repairName">Facility / Service Name <span class="required">*</span></label>
-                <input type="text" id="repairName" placeholder="e.g. Geneva EcoFix Hub" required>
-              </div>
-              <button type="submit" id="btnRegisterRepair" class="btn btn-primary" style="width: 100%;">
-                Register Repair Center
-              </button>
-            </form>
 
-            <div style="margin-top: 1rem; padding-top: 0.75rem; border-top: 1px dashed var(--dark-border);">
-              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.3rem;">Verify Existing Repair Center Status:</label>
-              <div style="display: flex; gap: 0.5rem;">
-                <input type="text" id="checkRepairAddress" placeholder="0x..." style="font-size: 0.8rem; padding: 0.4rem 0.6rem; flex: 1;">
-                <button type="button" id="btnCheckRepairRole" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.8rem; white-space: nowrap;">
-                  Check Role
+              <!-- Tab 1: Participant Onboarding -->
+              <div class="gd-tab-panel is-active" data-tab-panel="onboarding">
+                <div class="gd-section-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                  <h2 style="margin: 0; font-size: inherit; letter-spacing: inherit;">Onboard Lifecycle Participants</h2>
+                </div>
+
+                <div class="onboarding-grid">
+                  <!-- Onboarding Form 1: Manufacturer -->
+                  <div class="onboarding-card">
+                    <div>
+                      <h3><span>&#127981;</span> Register Manufacturer</h3>
+                      <p class="onboarding-desc">
+                        Grants <code>MANUFACTURER_ROLE</code> to mint new Digital Product Passports and register hardware serials.
+                      </p>
+                      <form id="formRegisterMfg">
+                        <div class="form-group" style="margin-bottom: 0.75rem;">
+                          <label for="mfgAddress">Manufacturer Wallet Address <span class="required">*</span></label>
+                          <input type="text" id="mfgAddress" class="gd-mono-input" placeholder="0x..." required pattern="^0x[a-fA-F0-9]{40}$">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 1rem;">
+                          <label for="mfgName">Organization / Brand Name <span class="required">*</span></label>
+                          <input type="text" id="mfgName" placeholder="e.g. Fairphone B.V." required>
+                        </div>
+                        <button type="submit" id="btnRegisterMfg" class="btn btn-primary" style="width: 100%;">
+                          Register Manufacturer
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+
+                  <!-- Onboarding Form 2: Repair Center -->
+                  <div class="onboarding-card">
+                    <div>
+                      <h3><span>&#128295;</span> Register Repair Center</h3>
+                      <p class="onboarding-desc">
+                        Grants <code>REPAIR_CENTER_ROLE</code> allowing certified repair facilities to log immutable service records.
+                      </p>
+                      <form id="formRegisterRepair">
+                        <div class="form-group" style="margin-bottom: 0.75rem;">
+                          <label for="repairAddress">Repair Center Wallet Address <span class="required">*</span></label>
+                          <input type="text" id="repairAddress" class="gd-mono-input" placeholder="0x..." required pattern="^0x[a-fA-F0-9]{40}$">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 1rem;">
+                          <label for="repairName">Facility / Service Name <span class="required">*</span></label>
+                          <input type="text" id="repairName" placeholder="e.g. Geneva EcoFix Hub" required>
+                        </div>
+                        <button type="submit" id="btnRegisterRepair" class="btn btn-primary" style="width: 100%;">
+                          Register Repair Center
+                        </button>
+                      </form>
+
+                      <div style="margin-top: 1rem; padding-top: 0.75rem; border-top: 1px dashed var(--gd-border);">
+                        <label style="font-size: 0.8rem; color: var(--gd-muted); display: block; margin-bottom: 0.35rem;">Verify Existing Repair Center Status:</label>
+                        <div style="display: flex; gap: 0.5rem;">
+                          <input type="text" id="checkRepairAddress" class="gd-mono-input" placeholder="0x..." style="font-size: 0.8rem; padding: 0.4rem 0.6rem; flex: 1;">
+                          <button type="button" id="btnCheckRepairRole" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.8rem; white-space: nowrap;">
+                            Check Role
+                          </button>
+                        </div>
+                        <div id="checkRepairRoleResult" style="margin-top: 0.4rem; font-size: 0.8rem; display: none;"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Onboarding Form 3: Recycler -->
+                  <div class="onboarding-card">
+                    <div>
+                      <h3><span>&#9851;</span> Register Recycler</h3>
+                      <p class="onboarding-desc">
+                        Grants <code>RECYCLER_ROLE</code> to decommission end-of-life products and record circular material yields.
+                      </p>
+                      <form id="formRegisterRecycler">
+                        <div class="form-group" style="margin-bottom: 0.75rem;">
+                          <label for="recyclerAddress">Recycler Wallet Address <span class="required">*</span></label>
+                          <input type="text" id="recyclerAddress" class="gd-mono-input" placeholder="0x..." required pattern="^0x[a-fA-F0-9]{40}$">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 1rem;">
+                          <label for="recyclerName">Facility / Plant Name <span class="required">*</span></label>
+                          <input type="text" id="recyclerName" placeholder="e.g. Circular Recovery Plant #4" required>
+                        </div>
+                        <button type="submit" id="btnRegisterRecycler" class="btn btn-primary" style="width: 100%;">
+                          Register Recycler
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 2: Direct Role Governance -->
+              <div class="gd-tab-panel" data-tab-panel="governance">
+                <div class="gd-section-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <h2 style="margin: 0; font-size: inherit; letter-spacing: inherit;">Direct Role Governance &amp; Revocation</h2>
+                </div>
+                <p style="color: var(--gd-muted); font-size: 0.875rem; margin-bottom: 1.25rem;">
+                  Manage cryptographic permissions directly. Revoke roles from compromised keys or grant administrative access.
+                </p>
+
+                <form id="formRoleManagement">
+                  <div class="form-group" style="margin-bottom: 1.15rem;">
+                    <label for="roleSelect">Target Role <span class="required">*</span></label>
+                    <div class="gd-radio-group" role="radiogroup" aria-label="Target Role">
+                      <button type="button" class="gd-radio-card is-selected" data-radio-select="roleSelect" data-radio-value="MANUFACTURER_ROLE" role="radio" aria-checked="true">
+                        <span class="gd-radio-card-label">MANUFACTURER_ROLE</span>
+                      </button>
+                      <button type="button" class="gd-radio-card" data-radio-select="roleSelect" data-radio-value="REPAIR_CENTER_ROLE" role="radio" aria-checked="false">
+                        <span class="gd-radio-card-label">REPAIR_CENTER_ROLE</span>
+                      </button>
+                      <button type="button" class="gd-radio-card" data-radio-select="roleSelect" data-radio-value="RECYCLER_ROLE" role="radio" aria-checked="false">
+                        <span class="gd-radio-card-label">RECYCLER_ROLE</span>
+                      </button>
+                      <button type="button" class="gd-radio-card" data-radio-select="roleSelect" data-radio-value="DEFAULT_ADMIN_ROLE" role="radio" aria-checked="false">
+                        <span class="gd-radio-card-label">DEFAULT_ADMIN_ROLE (Contract Admin)</span>
+                      </button>
+                    </div>
+                    <select id="roleSelect" class="gd-sr-hidden" tabindex="-1" aria-hidden="true" required>
+                      <option value="MANUFACTURER_ROLE" selected>MANUFACTURER_ROLE</option>
+                      <option value="REPAIR_CENTER_ROLE">REPAIR_CENTER_ROLE</option>
+                      <option value="RECYCLER_ROLE">RECYCLER_ROLE</option>
+                      <option value="DEFAULT_ADMIN_ROLE">DEFAULT_ADMIN_ROLE (Contract Admin)</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="targetRoleAddress">Target Wallet Address <span class="required">*</span></label>
+                    <input type="text" id="targetRoleAddress" class="gd-mono-input" placeholder="0x..." required pattern="^0x[a-fA-F0-9]{40}$">
+                  </div>
+
+                  <div class="role-actions">
+                    <button type="button" id="btnCheckRole" class="btn btn-secondary">
+                      Check Role Status
+                    </button>
+                    <button type="button" id="btnGrantRole" class="btn btn-primary">
+                      Grant Role
+                    </button>
+                    <button type="button" id="btnRevokeRole" class="btn btn-danger">
+                      Revoke Role
+                    </button>
+                  </div>
+
+                  <div id="roleCheckResult" class="status-box"></div>
+                </form>
+              </div>
+            </section>
+
+            <!-- Zone 3: Right Summary Sidebar (384px) -->
+            <aside class="gd-summary" style="overflow: visible;" aria-label="Admin Overview and Circuit Breaker">
+              <!-- Preview Card: Admin Stats -->
+              <div class="gd-preview-card">
+                <div class="gd-preview-head">
+                  <span class="gd-section-label" style="margin: 0;">Network / Chain ID</span>
+                  <span class="gd-pulse-dot" aria-hidden="true"></span>
+                </div>
+                <div class="gd-preview-figure" id="statNetwork" style="font-size: 1.4rem; color: var(--gd-cyan-400);">-</div>
+                <div class="gd-mini-stats" style="grid-template-columns: 1fr;">
+                  <div>
+                    <div class="gd-mini-stat-label">Admin Account</div>
+                    <div id="statAdminAddress" class="gd-mini-stat-val">-</div>
+                  </div>
+                  <div>
+                    <div class="gd-mini-stat-label">Contract Address</div>
+                    <div id="statContractAddress" class="gd-mini-stat-val">-</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Circuit Breaker Card -->
+              <div class="gd-warning-card">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.65rem;">
+                  <h2 style="font-size: 1.05rem; font-weight: 800; margin: 0; color: var(--gd-text);">Emergency Circuit Breaker</h2>
+                  <span id="pauseStatusBadge" class="badge badge-success">Checking Status...</span>
+                </div>
+                <p style="color: var(--gd-muted); font-size: 0.82rem; margin-bottom: 1rem;">
+                  Halt or resume all state-changing smart contract operations (minting, transfers, updates, repairs, recycling). Read-only product passport verification remains active at all times.
+                </p>
+                <button id="btnTogglePause" class="btn btn-warning gd-mega-btn--native gd-mega-btn--warning" style="min-height: 64px; font-size: 0.92rem !important;">
+                  Pause Contract
                 </button>
               </div>
-              <div id="checkRepairRoleResult" style="margin-top: 0.4rem; font-size: 0.8rem; display: none;"></div>
-            </div>
+            </aside>
           </div>
-        </div>
 
-        <!-- Onboarding Form 3: Recycler -->
-        <div class="onboarding-card">
-          <div>
-            <h3><span>&#9851;</span> Register Recycler</h3>
-            <p class="onboarding-desc">
-              Grants <code>RECYCLER_ROLE</code> to decommission end-of-life products and record circular material yields.
-            </p>
-            <form id="formRegisterRecycler">
-              <div class="form-group" style="margin-bottom: 0.75rem;">
-                <label for="recyclerAddress">Recycler Wallet Address <span class="required">*</span></label>
-                <input type="text" id="recyclerAddress" placeholder="0x..." required pattern="^0x[a-fA-F0-9]{40}$">
+          <!-- Section: Registered Participants Table & Audit Log -->
+          <section class="gd-main-card gd-scroll" style="overflow: visible; margin-top: 1.5rem;" aria-label="Participant Directory">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem; border-bottom: 1px solid var(--gd-border); padding-bottom: 1rem;">
+              <div>
+                <h2 style="font-size: 1.25rem; font-weight: 800; color: var(--gd-text); margin-bottom: 0.25rem;">Participant Directory &amp; Audit Trail</h2>
+                <p style="color: var(--gd-muted); font-size: 0.85rem; margin: 0;">
+                  Auditable on-chain records of registered manufacturers, repair facilities, and recyclers.
+                </p>
               </div>
-              <div class="form-group" style="margin-bottom: 1rem;">
-                <label for="recyclerName">Facility / Plant Name <span class="required">*</span></label>
-                <input type="text" id="recyclerName" placeholder="e.g. Circular Recovery Plant #4" required>
-              </div>
-              <button type="submit" id="btnRegisterRecycler" class="btn btn-primary" style="width: 100%;">
-                Register Recycler
+              <button id="btnRefreshParticipants" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.45rem 0.95rem;">
+                &#8635; Refresh Directory
               </button>
-            </form>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Section: Direct Role Governance (Grant / Revoke / Inspect) -->
-      <div class="card" style="margin-bottom: 2.5rem;">
-        <h2 style="font-size: 1.35rem; margin-bottom: 0.5rem;">Direct Role Governance &amp; Revocation</h2>
-        <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.5rem;">
-          Manage cryptographic permissions directly. Revoke roles from compromised keys or grant administrative access.
-        </p>
-
-        <form id="formRoleManagement">
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="roleSelect">Target Role <span class="required">*</span></label>
-              <select id="roleSelect" required>
-                <option value="MANUFACTURER_ROLE">MANUFACTURER_ROLE</option>
-                <option value="REPAIR_CENTER_ROLE">REPAIR_CENTER_ROLE</option>
-                <option value="RECYCLER_ROLE">RECYCLER_ROLE</option>
-                <option value="DEFAULT_ADMIN_ROLE">DEFAULT_ADMIN_ROLE (Contract Admin)</option>
-              </select>
             </div>
-            <div class="form-group">
-              <label for="targetRoleAddress">Target Wallet Address <span class="required">*</span></label>
-              <input type="text" id="targetRoleAddress" placeholder="0x..." required pattern="^0x[a-fA-F0-9]{40}$">
+
+            <div class="table-responsive">
+              <table id="participantsTable">
+                <thead>
+                  <tr>
+                    <th>Organization / Facility</th>
+                    <th>Role</th>
+                    <th>Ethereum Address</th>
+                    <th>Registered By</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="participantsTableBody">
+                  <tr>
+                    <td colspan="5" style="text-align: center; color: var(--gd-muted); padding: 2rem;">
+                      Loading registered participants from smart contract events...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-          </div>
 
-          <div class="role-actions">
-            <button type="button" id="btnCheckRole" class="btn btn-secondary">
-              Check Role Status
-            </button>
-            <button type="button" id="btnGrantRole" class="btn btn-primary">
-              Grant Role
-            </button>
-            <button type="button" id="btnRevokeRole" class="btn btn-danger">
-              Revoke Role
-            </button>
-          </div>
-
-          <div id="roleCheckResult" class="status-box"></div>
-        </form>
-      </div>
-
-      <!-- Section: Registered Participants Table & Audit Log -->
-      <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
-          <div>
-            <h2 style="font-size: 1.35rem; margin-bottom: 0.25rem;">Participant Directory &amp; Audit Trail</h2>
-            <p style="color: var(--text-muted); font-size: 0.85rem;">
-              Auditable on-chain records of registered manufacturers, repair facilities, and recyclers.
-            </p>
-          </div>
-          <button id="btnRefreshParticipants" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.4rem 0.85rem;">
-            &#8635; Refresh Directory
-          </button>
+            <footer class="gd-footer-note">
+              <span>ReLife Digital Product Passport Platform &bull; Built with Solidity 0.8.24, Hardhat, Ethers.js v6 &amp; Pinata IPFS &bull; Admin Portal</span>
+              <a href="dashboard.html" style="color: var(--gd-cyan-400); text-decoration: none; font-weight: 600;">Dashboard &rarr;</a>
+            </footer>
+          </section>
         </div>
-
-        <div class="table-responsive">
-          <table id="participantsTable">
-            <thead>
-              <tr>
-                <th>Organization / Facility</th>
-                <th>Role</th>
-                <th>Ethereum Address</th>
-                <th>Registered By</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="participantsTableBody">
-              <tr>
-                <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
-                  Loading registered participants from smart contract events...
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
+      </main>
     </div>
-  </main>
-
-  <!-- Footer -->
-  <footer class="synapse-footer">
-    <div class="synapse-footer-inner">
-      <div class="synapse-footer-grid">
-        <div>
-          <div class="synapse-footer-logo">ReLife</div>
-          <p class="synapse-footer-desc">ReLife Digital Product Passport Platform &bull; Built with Solidity 0.8.24, Hardhat, Ethers.js v6 &amp; Pinata IPFS &bull; Admin Portal</p>
-        </div>
-        <div>
-          <div class="synapse-footer-heading">Portals</div>
-          <ul class="synapse-footer-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="dashboard.html">Role Dashboard</a></li>
-            <li><a href="product.html">Verify Product</a></li>
-            <li><a href="verify.html">Public Lookup</a></li>
-          </ul>
-        </div>
-        <div>
-          <div class="synapse-footer-heading">Supply Chain</div>
-          <ul class="synapse-footer-links">
-            <li><a href="manufacturer.html">Manufacturer</a></li>
-            <li><a href="repair.html">Repair Center</a></li>
-            <li><a href="owner.html">Owner Dashboard</a></li>
-            <li><a href="recycler.html">Recycler Portal</a></li>
-          </ul>
-        </div>
-        <div>
-          <div class="synapse-footer-heading">Governance</div>
-          <ul class="synapse-footer-links">
-            <li><a href="admin.html">Admin Portal</a></li>
-            <li><a href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer">Sepolia Explorer</a></li>
-          </ul>
-        </div>
-      </div>
-      <div class="synapse-footer-bottom">
-        <div>Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></div>
-        <div class="synapse-status-pill"><span class="synapse-status-dot" aria-hidden="true"></span> All Systems Operational</div>
-      </div>
-    </div>
-  </footer>
+  </div>
 
   <!-- Scripts -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"></script>
@@ -419,7 +412,6 @@
   <script src="contract-data.js?v=1796803700000"></script>
   <script src="js/wallet.js?v=1796803700000"></script>
   <script src="js/admin.js?v=1796803700000"></script>
-  <script src="js/reveal.js?v=1796806000000"></script>
+  <script src="js/ui-shell.js?v=1796950000000"></script>
 </body>
 </html>
-

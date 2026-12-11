@@ -6,237 +6,270 @@
   <title>ReLife - Digital Product Passport Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/theme.css?v=1796806000000">
+  <link rel="stylesheet" href="css/theme.css?v=1796950000000">
   <style>
-    .hero {
-      position: relative;
-      text-align: center;
-      padding: 2.5rem 1rem 2rem;
-      max-width: 920px;
-      margin: 0 auto;
-    }
-    .hero::before {
-      content: "";
-      position: absolute;
-      inset: -40px -20px 0;
-      background:
-        radial-gradient(ellipse 60% 50% at 50% 0%, rgba(139, 92, 246, 0.24), transparent 70%),
-        radial-gradient(ellipse 45% 45% at 15% 55%, rgba(6, 182, 212, 0.14), transparent 70%);
-      pointer-events: none;
-      z-index: -1;
-    }
-    .hero p {
-      font-size: 1.125rem;
-      font-weight: 300;
-      color: var(--text-muted);
-      max-width: 680px;
-      margin: 0 auto 2.25rem;
-      line-height: 1.65;
-    }
-    .hero-actions {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 1.25rem;
-      flex-wrap: wrap;
-    }
-    .pillars-heading {
-      font-family: var(--syn-font-serif);
-      font-weight: 400;
-      font-size: clamp(2rem, 4vw, 3rem);
-      text-align: center;
-      color: #ffffff;
+    .gd-pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+      gap: 1rem;
       margin-top: 1rem;
+    }
+    .gd-pillar-card {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      padding: 1.25rem;
+      transition: border-color 0.2s ease-in-out, transform 0.2s ease-in-out;
+    }
+    .gd-pillar-card:hover {
+      border-color: rgba(6, 182, 212, 0.45);
+      transform: translateY(-2px);
+    }
+    .gd-pillar-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      margin-bottom: 0.75rem;
+    }
+    .gd-pillar-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 0.4rem;
+    }
+    .gd-pillar-card p {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      line-height: 1.55;
+    }
+    .gd-home-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.75rem;
+    }
+    .gd-home-stat {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 1rem 1.15rem;
+    }
+    .gd-home-stat .stat-value {
+      font-family: var(--gd-font-mono);
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--gd-cyan-400);
+    }
+    .gd-home-stat .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      margin-top: 0.25rem;
     }
   </style>
 </head>
-<body>
-  <!-- Ambient Orbs -->
-  <div class="synapse-orbs" aria-hidden="true">
-    <div class="synapse-orb synapse-orb--violet"></div>
-    <div class="synapse-orb synapse-orb--cyan"></div>
+<body class="gd-page">
+  <!-- Mobile Top Bar -->
+  <div class="gd-mobile-bar">
+    <a href="index.html" class="gd-brand" style="border-bottom: none; padding: 0; margin: 0;">
+      <span class="gd-brand-icon" aria-hidden="true">&#9851;</span>
+      <div>
+        <div class="gd-brand-name">ReLife</div>
+      </div>
+    </a>
+    <button type="button" id="gdSidebarToggle" class="gd-menu-btn" aria-controls="gdSidebar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      Menu
+    </button>
   </div>
+  <div id="gdSidebarBackdrop" class="gd-sidebar-backdrop"></div>
 
-  <!-- Navigation Bar -->
-  <header class="navbar">
-    <div class="nav-container">
-      <a href="index.html" class="logo-area">
-        <div class="logo-icon">&#9851;</div>
-        <span class="logo-text">ReLife</span>
-        <span class="logo-tag">Passport</span>
-      </a>
+  <div class="gd-shell">
+    <!-- Zone 1: Navigation Sidebar (256px) -->
+    <aside id="gdSidebar" class="gd-sidebar" aria-label="Primary Navigation">
+      <div>
+        <a href="index.html" class="gd-brand logo-area">
+          <div class="gd-brand-icon logo-icon" aria-hidden="true">&#9851;</div>
+          <div>
+            <div class="gd-brand-name logo-text">ReLife</div>
+            <div class="gd-brand-sub logo-tag">Passport</div>
+          </div>
+        </a>
 
-      <nav>
-        <ul class="nav-links">
-          <li><a href="index.html" class="nav-link active">Home</a></li>
-          <li><a href="manufacturer.html" class="nav-link">Manufacturer</a></li>
-          <li><a href="repair.html" class="nav-link">Repair Center</a></li>
-          <li><a href="owner.html" class="nav-link">Owner Dashboard</a></li>
-          <li><a href="recycler.html" class="nav-link">Recycler Portal</a></li>
-          <li><a href="product.html" class="nav-link">Verify Product</a></li>
-          <li><a href="admin.html" class="nav-link">Admin Portal</a></li>
-        </ul>
-      </nav>
+        <nav>
+          <ul class="gd-nav-list nav-links">
+            <li><a href="index.html" class="gd-nav-link nav-link active">Home</a></li>
+            <li><a href="manufacturer.html" class="gd-nav-link nav-link">Manufacturer</a></li>
+            <li><a href="repair.html" class="gd-nav-link nav-link">Repair Center</a></li>
+            <li><a href="owner.html" class="gd-nav-link nav-link">Owner Dashboard</a></li>
+            <li><a href="recycler.html" class="gd-nav-link nav-link">Recycler Portal</a></li>
+            <li><a href="product.html" class="gd-nav-link nav-link">Verify Product</a></li>
+            <li><a href="admin.html" class="gd-nav-link nav-link">Admin Portal</a></li>
+          </ul>
+        </nav>
+      </div>
 
-      <div class="wallet-section">
-        <span id="headerRoleBadge" class="badge" style="display: none;"></span>
-        <div id="walletBadge">
-          <span class="badge badge-warning">Disconnected</span>
+      <!-- Bottom Wallet Profile Card -->
+      <div class="gd-profile-card wallet-section">
+        <div class="gd-profile-top">
+          <div class="gd-avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4"/><path d="M4 6v12c0 1.1.9 2 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4h-4z"/></svg>
+          </div>
+          <div class="gd-profile-badges">
+            <span id="headerRoleBadge" class="badge" style="display: none;"></span>
+            <div id="walletBadge">
+              <span class="badge badge-warning">Disconnected</span>
+            </div>
+          </div>
         </div>
         <button id="connectWalletBtn" class="btn btn-primary">Connect Wallet</button>
       </div>
-    </div>
-  </header>
+    </aside>
 
-  <!-- Hero Section -->
-  <main class="main-content">
-    <section class="hero">
-      <div class="synapse-eyebrow synapse-stagger synapse-stagger-1">Ethereum Sepolia &bull; Pinata IPFS &bull; ERC AccessControl</div>
-      <h1 class="synapse-hero-title synapse-stagger synapse-stagger-2">Transparent, Circular Product Lifecycles on <span class="synapse-shimmer">Ethereum</span></h1>
-      <p class="synapse-stagger synapse-stagger-3">
-        ReLife is a decentralized Digital Product Passport (DPP) system providing immutable origin tracking,
-        verifiable repair histories, and anti-counterfeit protection backed by Sepolia and Pinata IPFS.
-      </p>
-      <div class="hero-actions synapse-stagger synapse-stagger-4">
-        <span class="synapse-btn-wrap">
-          <a href="manufacturer.html" class="btn btn-primary">
-            Manufacturer Portal &rarr;
-          </a>
-        </span>
-        <a href="product.html" class="synapse-link-secondary">
-          Verify a Product
-        </a>
-      </div>
-    </section>
-
-    <!-- Infinite Stats Ticker -->
-    <div class="synapse-ticker" aria-label="Live Blockchain Statistics">
-      <div class="synapse-ticker-track">
-        <div class="synapse-ticker-group">
-          <div class="synapse-ticker-item">
-            <span class="synapse-ticker-label">Total Passports Minted</span>
-            <span class="synapse-ticker-val synapse-ticker-val--accent" id="statProducts">&mdash;</span>
-          </div>
-          <span class="synapse-ticker-sep" aria-hidden="true"></span>
-          <div class="synapse-ticker-item">
-            <span class="synapse-ticker-label">Network</span>
-            <span class="synapse-ticker-val" id="statNetwork">Sepolia / Local</span>
-          </div>
-          <span class="synapse-ticker-sep" aria-hidden="true"></span>
-          <div class="synapse-ticker-item">
-            <span class="synapse-ticker-label">Storage Architecture</span>
-            <span class="synapse-ticker-val synapse-ticker-val--accent" id="statStorage">IPFS</span>
-          </div>
-          <span class="synapse-ticker-sep" aria-hidden="true"></span>
-          <div class="synapse-ticker-item">
-            <span class="synapse-ticker-label">Chain ID</span>
-            <span class="synapse-ticker-val">11155111</span>
-          </div>
-          <span class="synapse-ticker-sep" aria-hidden="true"></span>
-        </div>
-        <div class="synapse-ticker-group" aria-hidden="true">
-          <div class="synapse-ticker-item">
-            <span class="synapse-ticker-label">Network</span>
-            <span class="synapse-ticker-val">Sepolia / Local</span>
-          </div>
-          <span class="synapse-ticker-sep"></span>
-          <div class="synapse-ticker-item">
-            <span class="synapse-ticker-label">Storage Architecture</span>
-            <span class="synapse-ticker-val synapse-ticker-val--accent">IPFS</span>
-          </div>
-          <span class="synapse-ticker-sep"></span>
-          <div class="synapse-ticker-item">
-            <span class="synapse-ticker-label">Chain ID</span>
-            <span class="synapse-ticker-val">11155111</span>
-          </div>
-          <span class="synapse-ticker-sep"></span>
-          <div class="synapse-ticker-item">
-            <span class="synapse-ticker-label">Protocol</span>
-            <span class="synapse-ticker-val">ReLife DPP</span>
-          </div>
-          <span class="synapse-ticker-sep"></span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Core Pillars Grid -->
-    <h2 class="pillars-heading" data-reveal>Circular Product Lifecycle Pillars</h2>
-    <div class="feature-grid synapse-feature-grid">
-      <div class="feature-card synapse-feature-card" data-reveal>
-        <div class="feature-icon synapse-icon-box">&#127981;</div>
-        <h3>1. Manufacturing & Origin</h3>
-        <p>Certified manufacturers mint passports containing immutable bills of materials, carbon metrics, and cryptographic serial numbers.</p>
-      </div>
-
-      <div class="feature-card synapse-feature-card" data-reveal>
-        <div class="feature-icon synapse-icon-box">&#128295;</div>
-        <h3>2. Verifiable Maintenance</h3>
-        <p>Approved service centers log component replacements and diagnostics directly on-chain in chronological order.</p>
-      </div>
-
-      <div class="feature-card synapse-feature-card" data-reveal>
-        <div class="feature-icon synapse-icon-box">&#128269;</div>
-        <h3>3. Consumer Verification</h3>
-        <p>Anyone can scan a QR code to audit pedigree, authenticity status, and service records without trusting centralized middlemen.</p>
-      </div>
-
-      <div class="feature-card synapse-feature-card" data-reveal>
-        <div class="feature-icon synapse-icon-box">&#9851;</div>
-        <h3>4. Circular Recycling</h3>
-        <p>Authorized recyclers record end-of-life deconstruction, permanently retiring passports to prevent counterfeit reuse.</p>
-      </div>
-    </div>
-  </main>
-
-  <!-- Footer -->
-  <footer class="synapse-footer">
-    <div class="synapse-footer-inner">
-      <div class="synapse-footer-grid">
+    <!-- Zone 2 + 3: Workspace -->
+    <div class="gd-workspace">
+      <!-- Header -->
+      <header class="gd-header">
         <div>
-          <div class="synapse-footer-logo">ReLife</div>
-          <p class="synapse-footer-desc">ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js & Pinata IPFS</p>
+          <h1 class="gd-header-title">Transparent, Circular Product Lifecycles on Ethereum</h1>
+          <p class="gd-header-subtitle">
+            ReLife is a decentralized Digital Product Passport (DPP) system providing immutable origin tracking,
+            verifiable repair histories, and anti-counterfeit protection backed by Sepolia and Pinata IPFS.
+          </p>
         </div>
-        <div>
-          <div class="synapse-footer-heading">Portals</div>
-          <ul class="synapse-footer-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="dashboard.html">Role Dashboard</a></li>
-            <li><a href="product.html">Verify Product</a></li>
-            <li><a href="verify.html">Public Lookup</a></li>
-          </ul>
+        <div class="gd-header-pill" title="0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span>Sepolia:</span>
+          <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" title="0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a>
         </div>
-        <div>
-          <div class="synapse-footer-heading">Supply Chain</div>
-          <ul class="synapse-footer-links">
-            <li><a href="manufacturer.html">Manufacturer</a></li>
-            <li><a href="repair.html">Repair Center</a></li>
-            <li><a href="owner.html">Owner Dashboard</a></li>
-            <li><a href="recycler.html">Recycler Portal</a></li>
-          </ul>
-        </div>
-        <div>
-          <div class="synapse-footer-heading">Governance</div>
-          <ul class="synapse-footer-links">
-            <li><a href="admin.html">Admin Portal</a></li>
-            <li><a href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer">Sepolia Explorer</a></li>
-          </ul>
-        </div>
-      </div>
-      <div class="synapse-footer-bottom">
-        <div>Sepolia Contract: <a id="footerContractLink" href="https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-family: monospace;">0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0</a></div>
-        <div class="synapse-status-pill"><span class="synapse-status-dot" aria-hidden="true"></span> All Systems Operational</div>
-      </div>
+      </header>
+
+      <!-- Two-Column Main Glass Card + Summary Sidebar -->
+      <main class="gd-body-grid main-content" style="margin: 0; padding: 0; max-width: 100%;">
+        <!-- Main Glass Card (40px radius) -->
+        <section class="gd-main-card gd-scroll" aria-label="Lifecycle Overview">
+          <div class="gd-section-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            Registry Overview
+          </div>
+
+          <div class="gd-home-stats">
+            <div class="gd-home-stat">
+              <div class="stat-value" id="statProducts">&mdash;</div>
+              <div class="stat-label">Total Passports Minted</div>
+            </div>
+            <div class="gd-home-stat">
+              <div class="stat-value" id="statNetwork" style="font-size: 1.1rem; color: #f8fafc;">Sepolia / Local</div>
+              <div class="stat-label">Network</div>
+            </div>
+            <div class="gd-home-stat">
+              <div class="stat-value" id="statStorage" style="color: var(--gd-emerald);">IPFS</div>
+              <div class="stat-label">Storage Architecture</div>
+            </div>
+          </div>
+
+          <div class="gd-section-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            <span>Circular Product Lifecycle Pillars</span>
+          </div>
+          <h2 style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);">Circular Product Lifecycle Pillars</h2>
+
+          <div class="gd-pillar-grid">
+            <div class="gd-pillar-card">
+              <div class="gd-pillar-icon">&#127981;</div>
+              <h3>1. Manufacturing & Origin</h3>
+              <p>Certified manufacturers mint passports containing immutable bills of materials, carbon metrics, and cryptographic serial numbers.</p>
+            </div>
+
+            <div class="gd-pillar-card">
+              <div class="gd-pillar-icon">&#128295;</div>
+              <h3>2. Verifiable Maintenance</h3>
+              <p>Approved service centers log component replacements and diagnostics directly on-chain in chronological order.</p>
+            </div>
+
+            <div class="gd-pillar-card">
+              <div class="gd-pillar-icon">&#128269;</div>
+              <h3>3. Consumer Verification</h3>
+              <p>Anyone can scan a QR code to audit pedigree, authenticity status, and service records without trusting centralized middlemen.</p>
+            </div>
+
+            <div class="gd-pillar-card">
+              <div class="gd-pillar-icon">&#9851;</div>
+              <h3>4. Circular Recycling</h3>
+              <p>Authorized recyclers record end-of-life deconstruction, permanently retiring passports to prevent counterfeit reuse.</p>
+            </div>
+          </div>
+
+          <footer class="gd-footer-note">
+            <span>ReLife DPP &copy; 2026 &mdash; Built on Ethereum Sepolia, Hardhat, Ethers.js & Pinata IPFS</span>
+            <a href="dashboard.html" style="color: var(--gd-cyan-400); text-decoration: none; font-weight: 600;">Dashboard &rarr;</a>
+          </footer>
+        </section>
+
+        <!-- Zone 3: Right Summary Sidebar (384px) -->
+        <aside class="gd-summary gd-scroll" aria-label="Live Network Summary">
+          <!-- Preview Card -->
+          <div class="gd-preview-card">
+            <div class="gd-preview-head">
+              <span class="gd-section-label" style="margin: 0;">Total Passports Minted</span>
+              <span class="gd-pulse-dot" aria-hidden="true"></span>
+            </div>
+            <div class="gd-preview-figure" data-mirror-from="statProducts" data-mirror-fallback="—">&mdash;</div>
+            <div class="gd-mini-stats">
+              <div>
+                <div class="gd-mini-stat-label">Network</div>
+                <div class="gd-mini-stat-val">Sepolia / Local</div>
+              </div>
+              <div>
+                <div class="gd-mini-stat-label">Storage Architecture</div>
+                <div class="gd-mini-stat-val" style="color: var(--gd-emerald);">IPFS</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Info / Notice Card -->
+          <div class="gd-warning-card">
+            <strong>Sepolia Testnet:</strong> Verification queries read directly from the deployed smart contract; minting or updating passports requires a connected MetaMask wallet with the matching on-chain role.
+          </div>
+
+          <!-- Action Stack -->
+          <div class="gd-action-card">
+            <div class="gd-mega-wrap">
+              <a href="manufacturer.html" class="gd-mega-btn">
+                <span class="gd-mega-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </span>
+                <span class="gd-mega-copy">
+                  <span class="gd-mega-title">Manufacturer Portal &rarr;</span>
+                  <span class="gd-mega-helper">Ethereum Sepolia &bull; Pinata IPFS &bull; ERC AccessControl</span>
+                </span>
+              </a>
+              <a href="product.html" class="gd-text-btn">
+                Verify a Product
+              </a>
+            </div>
+          </div>
+        </aside>
+      </main>
     </div>
-  </footer>
+  </div>
 
   <!-- Scripts -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.5/ethers.umd.min.js"></script>
   <script src="js/config.js?v=1796803700000"></script>
   <script src="contract-data.js?v=1796803700000"></script>
   <script src="js/wallet.js?v=1796803700000"></script>
-  <script src="js/reveal.js?v=1796806000000"></script>
+  <script src="js/ui-shell.js?v=1796950000000"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
       await ReLifeWallet.init();
@@ -276,4 +309,3 @@
   </script>
 </body>
 </html>
-

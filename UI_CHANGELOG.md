@@ -162,3 +162,197 @@ git checkout -- frontend/admin.html
 ```powershell
 git checkout -- frontend/dashboard.html frontend/css/theme.css
 ```
+
+
+---
+
+# ReLife UI Re-Skin Changelog (Glass Dashboard Design System)
+
+## Phase 0 & Phase 1 — Design System Foundation + Home Page (`index.html`)
+
+### Files Created
+- [UI_TEXT_MAP.md](UI_TEXT_MAP.md): Baseline inventory of exact page `<title>`, navigation link names, headings, subtitles, form labels, helper text, buttons, and badges across all 9 pages so wording stays 100% preserved.
+- [frontend/js/ui-shell.js](frontend/js/ui-shell.js): Minimal UI-only vanilla JS helper handling mobile drawer toggle (`#gdSidebarToggle`), CSS-only tab switching without splitting `<form>` inputs (`invalid` event auto-focuses the tab containing an invalid required input), `.gd-radio-card` sync to hidden `<select>`, and live DOM mirroring (`[data-mirror-from]`).
+
+### Files Updated
+- [UI_SELECTORS.md](UI_SELECTORS.md): Updated selector safety registry adding `name=` attributes, `data-*` attributes, and multi-select vs radio-card rules for all 9 HTML and 11 JS files.
+- [frontend/css/theme.css](frontend/css/theme.css): Replaced styling tokens with the **Glass Dashboard** design system (`#0f172a` solid base, `rgba(30,41,59,0.7)` cards with `blur(12px)`, `rgba(255,255,255,0.08)` borders, cyan `#06b6d4` / emerald `#10b981` / purple `#a855f7` / amber `#f59e0b` / red `#ef4444`, `Plus Jakarta Sans` + `JetBrains Mono`, three-zone `.gd-shell` / `256px` `.gd-sidebar` / `.gd-header` / `40px` `.gd-main-card` / `.gd-tabs` / `384px` `.gd-summary` / `gdPulseGlow`, `.gd-radio-card`, `.gd-unit-wrap`, `.gd-mega-btn`, responsive mobile breakpoints, and `@media (prefers-reduced-motion: reduce)`).
+- [frontend/index.html](frontend/index.html):
+  - Loaded `Plus Jakarta Sans` (400/600/800) + `JetBrains Mono` (400/600) and `css/theme.css` after `css/styles.css`.
+  - Applied the three-zone layout (`256px` left nav sidebar + bottom wallet card, top header with contract badge `#footerContractLink`, central `40px` glass overview panel, and `384px` right summary sidebar with `#statProducts` mirror card, notice card, and `.gd-mega-btn` CTA).
+  - Kept exact wording from `UI_TEXT_MAP.md`, all IDs (`#connectWalletBtn`, `#walletBadge`, `#headerRoleBadge`, `#statProducts`, `#statNetwork`, `#statStorage`, `#footerContractLink`), and inline `ReLifeWallet.init()` / stat query logic untouched.
+
+### Verification (After Final Edit)
+- `frontend/js/ui-shell.js`: Valid JavaScript syntax (`new Function(...)` passed).
+- `npx hardhat test`: **356 passing (0 failures)**.
+- Local Express server check (`http://localhost:5000/index.html`, `/css/theme.css`, `/js/ui-shell.js`): **HTTP 200 OK** on all three assets.
+- `git diff --stat`: Strictly confined to UI files (`UI_SELECTORS.md`, `UI_TEXT_MAP.md`, `frontend/css/theme.css`, `frontend/index.html`, `frontend/js/ui-shell.js`); zero contract, backend, ABI, config, or dApp JS logic modified.
+- *(Note: Automated live Chromium inspection could not attach because Chrome remote debugging `DevToolsActivePort` is not active on the host; manual visual verification in your browser at `http://localhost:5000/index.html` is recommended before proceeding.)*
+
+### Rollback Instructions
+```powershell
+git checkout -- frontend/index.html frontend/css/theme.css UI_SELECTORS.md
+Remove-Item frontend/js/ui-shell.js, UI_TEXT_MAP.md
+```
+
+---
+
+## Phase 2 — Manufacturer Portal (`manufacturer.html`)
+
+### Files Modified
+- [frontend/css/theme.css](frontend/css/theme.css): Added `.gd-scroll-area`, `.gd-form-grid-2`, `.gd-form-grid-3`, `input[type="file"]::file-selector-button`, `.gd-mega-btn--native`, and `.gd-mega-helper-below` styling (while respecting `#submitProductBtn` dynamic `innerText`/`innerHTML` updates in `manufacturer.js`).
+- [frontend/manufacturer.html](frontend/manufacturer.html):
+  - Switched fonts to `Plus Jakarta Sans` + `JetBrains Mono` and updated `css/theme.css` cache token while keeping exact script load order (`js/config.js` &rarr; `js/contract-data.js` &rarr; `js/wallet.js` &rarr; `js/manufacturer.js` &rarr; `js/ui-shell.js`).
+  - Applied the three-zone Glass Dashboard layout (`256px` `.gd-sidebar`, top `.gd-header` with `#footerContractLink`, central `.gd-main-card` (`40px` radius), and `384px` right `.gd-summary`).
+  - Split the 13 form inputs cleanly into 4 CSS-toggled tabs inside the single `<form id="productForm">` (`Basic`, `Environmental`, `Warranty`, `Documents`) with unit-tagged inputs (`.gd-unit-wrap` for `kg CO₂e`, `%`, and period), `.gd-radio-card` wrapper syncing hidden `<select id="warrantyUnit">`, live DOM mirrors (`prodSerial`, `warrantyPeriod`, `warrantyUnit`, `prodCarbon`), warning card, and `.gd-mega-btn--native` wrapping `#submitProductBtn`.
+  - Preserved all 38 required IDs, `#authSection`, `#wrongNetworkAlert`, `#unauthorizedAlert`, `#txStatusCard`, `#productsTableBody`, and pagination controls word-for-word.
+
+### Verification (After Final Edit)
+- All 38 Manufacturer DOM IDs present; text copy checked against [UI_TEXT_MAP.md](UI_TEXT_MAP.md).
+- `npx hardhat test`: **356 passing (0 failures)**.
+- Local Express HTTP check (`http://localhost:5000/manufacturer.html`): **HTTP 200 OK**.
+- `git diff --stat`: Strictly confined to UI files + changelog/notes; zero contract, backend, config, or JS logic modified.
+
+### Rollback Instructions
+```powershell
+git checkout -- frontend/manufacturer.html frontend/css/theme.css
+```
+
+---
+
+## Phase 3 — Repair Center Portal (`repair.html`)
+
+### Files Modified
+- [frontend/repair.html](frontend/repair.html):
+  - Switched fonts to `Plus Jakarta Sans` + `JetBrains Mono` and updated `css/theme.css` cache token while preserving exact script order (`js/config.js` &rarr; `contract-data.js` &rarr; `js/wallet.js` &rarr; `js/repair.js` &rarr; `js/ui-shell.js`).
+  - Applied the three-zone Glass Dashboard layout (`256px` `.gd-sidebar` with `Repair Center` active + bottom wallet card, top `.gd-header` with `#footerContractLink`, and `.gd-scroll-area`).
+  - Preserved `#pauseBanner`, `#wrongNetworkAlert`, `#authSection`, `#unauthorizedAlert`, `#txStatusCard`, `#productPreviewBox`, and `#repairSection` toggles identically.
+  - Split `<form id="repairForm">` cleanly across 3 horizontal CSS tabs (**Lookup & Service**, **Diagnostics & Parts**, **Diagnostic Proof**) inside the left `40px` glass card while keeping `#repairProductInput`, `#btnLookupProduct`, `#repairType`, `#repairCost`, `#repairDescription`, `#partsReplaced`, and `#repairFile` inside the single form.
+  - Added right `384px` `.gd-summary` panel live-mirroring `#previewSerial`, `#previewModel`, and `#repairCost`, plus `.gd-warning-card` and `.gd-mega-btn--native` wrapping `#submitRepairBtn` (`#repairSpinner`).
+  - Preserved the full-width Verifiable Service History table (`#repairCountBadge`, `#noRepairsMsg`, `#tableWrapper`, `#repairsTableBody`) underneath.
+
+### Verification (After Final Edit)
+- All 35 Repair Center DOM IDs present; text copy verified against [UI_TEXT_MAP.md](UI_TEXT_MAP.md).
+- `npx hardhat test`: **356 passing (0 failures)**.
+- Local Express HTTP check (`http://localhost:5000/repair.html`): **HTTP 200 OK**.
+- `git diff --stat`: Strictly confined to UI files + changelog/notes.
+
+### Rollback Instructions
+```powershell
+git checkout -- frontend/repair.html
+```
+
+---
+
+## Phase 4 — Owner Dashboard (`owner.html`)
+
+### Files Modified
+- [frontend/owner.html](frontend/owner.html):
+  - Switched fonts to `Plus Jakarta Sans` + `JetBrains Mono` and updated `css/theme.css` cache token while preserving exact script order (`js/config.js` &rarr; `contract-data.js` &rarr; `js/wallet.js` &rarr; `js/owner.js` &rarr; `js/ui-shell.js`).
+  - Applied the three-zone Glass Dashboard layout (`256px` `.gd-sidebar` with `Owner Dashboard` active + bottom wallet card, top `.gd-header` with `#footerContractLink`, and `.gd-scroll-area`).
+  - Preserved `#authSection`, `#txStatusCard`, `#incomingTransfersSection` (`#incomingGrid`), `#ownedCount`, `#emptyNotice`, `#productsGrid`, and dynamic card styles (`.owner-card`, `.transfer-form`, `.history-list`) generated by `owner.js`.
+  - Added the right `384px` `.gd-summary` panel live-mirroring `#ownedCount` (`data-mirror-from="ownedCount"`) alongside `#refreshBtn` (`↻ Refresh Assets`) as `.gd-mega-btn--native`.
+
+### Verification (After Final Edit)
+- All 14 Owner Dashboard DOM IDs present; text copy verified against [UI_TEXT_MAP.md](UI_TEXT_MAP.md).
+- `npx hardhat test`: **356 passing (0 failures)**.
+- Local Express HTTP check (`http://localhost:5000/owner.html`): **HTTP 200 OK**.
+- `git diff --stat`: Strictly confined to UI files + changelog/notes.
+
+### Rollback Instructions
+```powershell
+git checkout -- frontend/owner.html
+```
+
+---
+
+## Phase 5 — Recycler Portal (`recycler.html`)
+
+### Files Modified
+- [frontend/css/theme.css](frontend/css/theme.css): Added `.gd-mega-btn--warning` amber gradient/glow variant for irreversible decommissioning CTAs while preserving `.gd-mega-btn--native` layout.
+- [frontend/recycler.html](frontend/recycler.html):
+  - Switched fonts to `Plus Jakarta Sans` + `JetBrains Mono` and updated `css/theme.css` cache token while preserving exact script order (`js/config.js` &rarr; `contract-data.js` &rarr; `js/wallet.js` &rarr; `js/recycler.js` &rarr; `js/ui-shell.js`).
+  - Applied the three-zone Glass Dashboard layout (`256px` `.gd-sidebar` with `Recycler Portal` active + bottom wallet card, top `.gd-header` with `#footerContractLink`, and `.gd-scroll-area`).
+  - Preserved `#authSection`, `#unauthorizedAlert`, `#txStatusCard`, and `#recyclerSection` (`<form id="recycleForm">`) with 2 horizontal CSS tabs (**Facility & Identity**, **Recovery & Manifest**) inside the left `40px` glass container.
+  - Added right `384px` `.gd-summary` live-mirroring `#recycleProdId` (`TOKEN ID`) and `#recycleFacility`, the amber warning card (`Important: Decommissioning permanently marks this product passport as RECYCLED...`), and `#submitRecycleBtn` (`#recycleSpinner`) as `.gd-mega-btn--warning`.
+
+### Verification (After Final Edit)
+- All 17 Recycler Portal DOM IDs present; text copy verified against [UI_TEXT_MAP.md](UI_TEXT_MAP.md).
+- `npx hardhat test`: **356 passing (0 failures)**.
+- Local Express HTTP check (`http://localhost:5000/recycler.html`): **HTTP 200 OK**.
+- `git diff --stat`: Strictly confined to UI files + changelog/notes.
+
+### Rollback Instructions
+```powershell
+git checkout -- frontend/recycler.html frontend/css/theme.css
+```
+
+---
+
+## Phase 6 — Public & Consumer Verification (`product.html`, `verify.html`)
+
+### Files Modified
+- [frontend/product.html](frontend/product.html):
+  - Switched fonts to `Plus Jakarta Sans` + `JetBrains Mono` and linked `css/theme.css` + `js/ui-shell.js` while preserving exact library/controller script order (`ethers` &rarr; `qrcode` &rarr; `html5-qrcode` &rarr; `js/config.js` &rarr; `contract-data.js` &rarr; `js/wallet.js` &rarr; `js/product.js` &rarr; `js/ui-shell.js`).
+  - Applied the three-zone Glass Dashboard layout (`256px` `.gd-sidebar`, top `.gd-header` with `#footerContractLink`, and `.gd-scroll-area`).
+  - Re-skinned `.verify-search-box`, `.scanner-wrapper`, `#loadingCard`, `#notFoundCard`, and `#passportCard` across the two-column `.gd-body-grid` (left main passport details, warranty block, macOS-dot IPFS code block, environmental footprint grid, and cyan timeline `#repairTimeline`; right `384px` summary card live-mirroring `#viewProdSerial`, `#viewProdId`, `#viewProdScanCount`, housing `#qrcodeContainer` and the amber `.security-notice`).
+- [frontend/verify.html](frontend/verify.html):
+  - Applied the Glass Dashboard shell preserving the `ReLife DPP` brand, `✓ Public Verification (No Wallet Needed)` sidebar card, and top `#footerContractLink` pill.
+  - Preserved `#verifySearchForm` (with `TOKEN ID` unit tag), `#btnVerify`, `#verifyAlert`, `#verifySkeleton`, and `#passportResultCard` split cleanly between the left verification breakdown (`#resSerialNumber`, `#resBrandModel`, `#resManufacturer`, `#resCurrentOwner`, `.gd-code-block` with `#resIpfsUri` + `#btnIpfsGateway`, `#repairRecordsList`) and the right QR/Etherscan card (`#qrcodeContainer`, `#btnDownloadQr`, `#btnEtherscanTx`), keeping `#toastContainer` and exact script order.
+
+### Verification (After Final Edit)
+- All **43** `product.html` DOM IDs and **23** `verify.html` DOM IDs present; text copy verified against [UI_TEXT_MAP.md](UI_TEXT_MAP.md).
+- `npx hardhat test`: **356 passing (0 failures)**.
+- Local Express HTTP check (`http://localhost:5000/product.html`, `/verify.html`): **HTTP 200 OK** on both.
+- `git diff --stat`: Strictly confined to UI files + changelog/notes.
+
+### Rollback Instructions
+```powershell
+git checkout -- frontend/product.html frontend/verify.html
+```
+
+---
+
+## Phase 7 — Admin Portal (`admin.html`)
+
+### Files Modified
+- [frontend/admin.html](frontend/admin.html):
+  - Switched fonts to `Plus Jakarta Sans` + `JetBrains Mono` and linked `css/theme.css` + `js/ui-shell.js` while keeping exact script order (`ethers` &rarr; `js/config.js` &rarr; `contract-data.js` &rarr; `js/wallet.js` &rarr; `js/admin.js` &rarr; `js/ui-shell.js`).
+  - Applied the three-zone Glass Dashboard layout (`256px` `.gd-sidebar` with `Admin Portal` active + bottom wallet card, top `.gd-header` with `#footerContractLink`, and `.gd-scroll-area`).
+  - Preserved `#adminAlert`, `#authSection`, `#unauthorizedSection` (`#unauthAccount`), and `#adminWorkspace`.
+  - Laid out `#adminWorkspace` across `.gd-body-grid` (Left `40px` tabbed card switching cleanly between **Onboard Lifecycle Participants** — holding `#formRegisterMfg`, `#formRegisterRepair`, `#checkRepairAddress`, `#formRegisterRecycler` — and **Direct Role Governance & Revocation** — holding `#formRoleManagement` with `.gd-radio-card` pills syncing `#roleSelect`; Right `384px` summary column showing `#statNetwork`, `#statAdminAddress`, `#statContractAddress`, and the amber **Emergency Circuit Breaker** card with `#pauseStatusBadge` + `#btnTogglePause`).
+  - Placed the full-width **Participant Directory & Audit Trail** Glass Table (`#btnRefreshParticipants`, `#participantsTable`, `#participantsTableBody`) underneath.
+
+### Verification (After Final Edit)
+- All **39** Admin Portal DOM IDs present; exact wording verified against [UI_TEXT_MAP.md](UI_TEXT_MAP.md).
+- `npx hardhat test`: **356 passing (0 failures)**.
+- Local Express HTTP check (`http://localhost:5000/admin.html`): **HTTP 200 OK**.
+- `git diff --stat`: Strictly confined to UI files + changelog/notes.
+
+### Rollback Instructions
+```powershell
+git checkout -- frontend/admin.html
+```
+
+---
+
+## Phase 8 — Final Polish (`dashboard.html`, Responsive `375/768/1280px`, A11y & Performance)
+
+### Files Modified
+- [frontend/dashboard.html](frontend/dashboard.html):
+  - Switched fonts to `Plus Jakarta Sans` + `JetBrains Mono` and linked `css/theme.css` + `js/ui-shell.js` while keeping exact inline role detection script and order (`ethers` &rarr; `js/config.js` &rarr; `contract-data.js` &rarr; `js/wallet.js` &rarr; `js/contract.js` &rarr; `js/ui-shell.js`).
+  - Applied the three-zone Glass Dashboard shell (`256px` left `.gd-sidebar` with `Dashboard` active, top `.gd-header` with `#footerContractLink`, `.gd-scroll-area`, `#wrongNetworkAlert`, `.gd-role-grid` holding all 6 role cards, and the right `384px` summary column showing `#activeAccountDisplay`, `#roleBadgesContainer`, `#statusBadge`, and the **Open Verification Portal →** mega CTA).
+- [frontend/css/theme.css](frontend/css/theme.css):
+  - Added `max-width: 100%` + `text-overflow: ellipsis` truncation on `.gd-header-pill a` so the 42-character Sepolia contract link never overflows at `375px` mobile width.
+  - Disabled heavy `backdrop-filter: blur()` on `.gd-sidebar`, `.gd-mobile-bar`, `.gd-header-pill`, `.gd-main-card`, and `.gd-preview-card` / `.gd-warning-card` / `.gd-action-card` at `<= 768px` (using solid `rgba(..., 0.92-0.96)` surfaces) and enforced horizontal `.table-responsive` containment + `24px` compact page titles at `<= 480px`.
+  - Extended `@media (prefers-reduced-motion: reduce)` across both `transition-duration` and `animation-duration`.
+
+### Verification (After Final Edit)
+- All **9** portals verified for `css/theme.css`, `js/ui-shell.js`, `#gdSidebarToggle`, `Plus Jakarta Sans`, DOM selectors, exact copy, and **HTTP 200** over local Express.
+- `npx hardhat test`: **356 passing (0 failures)**.
+- `git diff --stat`: Strictly confined to frontend HTML/CSS/UI-shell and UI documentation.
+
+### Rollback Instructions
+```powershell
+git checkout -- frontend/dashboard.html frontend/css/theme.css
+```

@@ -1674,3 +1674,25 @@ When decoupling a Web3 frontend (hosted on **Vercel** at `https://relife-blockch
 
 #### Q3: Why should CSS animations prefer `transform` and `opacity`, and why do we reduce `backdrop-filter` / `blur()` on mobile + honor `prefers-reduced-motion`?
 > **Model Answer**: Properties like `top`, `left`, or `width` trigger browser layout recalculations on every frame, whereas `transform` and `opacity` run on the GPU compositor thread at smooth 60fps. Large `blur()` filters are fill-rate intensive on mobile GPUs, so reducing orb blur at `<= 768px` preserves battery and scrolling smoothness, while `@media (prefers-reduced-motion: reduce)` disables continuous motion for accessibility.
+
+
+---
+
+## Glass Dashboard UI Re-Skin Notes (CSS Grid, Tabs & Glassmorphism)
+
+### 1. Core Concepts Explained Simply
+- **Glassmorphism & `backdrop-filter`**: Setting `background: rgba(30, 41, 59, 0.7)` alongside `backdrop-filter: blur(12px)` and a subtle `1px solid rgba(255, 255, 255, 0.08)` hairline border lets cards float cleanly over the solid `#0f172a` canvas. On small mobile screens (`<= 768px`), disabling heavy `backdrop-filter` blur prevents GPU fill-rate stuttering during fast scrolling.
+- **Three-Zone Fixed-Height CSS Grid (`256px` / `minmax(0, 1fr)` / `384px`)**: Using `grid-template-columns: 256px minmax(0, 1fr)` for `.gd-shell` and `grid-template-columns: minmax(0, 1fr) 384px` inside `.gd-body-grid` creates an app-like cockpit on desktop while collapsing cleanly into a single vertical stack with an off-canvas mobile drawer below `1024px`. `minmax(0, 1fr)` prevents wide code blocks or tables from breaking the grid.
+- **CSS Variables (`--gd-*`)**: Storing palette colors, glass surfaces, radii (`40px`, `24px`), font stacks (`Plus Jakarta Sans` + `JetBrains Mono`), and `0.2s ease-in-out` transitions in `:root` guarantees every portal looks identical and allows one-line visual adjustments.
+- **Form Tab Pattern Without Removing `<form>` Inputs**: Instead of destroying and re-creating DOM inputs when switching tabs, all form sections stay inside ONE `<form>` in the DOM. Inactive `.gd-tab-panel` sections are simply hidden with `display: none` (`is-active` toggles `display: block`). That ensures `new FormData(form)` or `document.getElementById(...)` in JavaScript always finds every input, and listening to the `invalid` capture event auto-switches to whichever tab contains an empty required field.
+
+### 2. Three Viva / Interview Questions (Glass Dashboard CSS Architecture)
+
+#### Q1: Why must multi-tab forms keep inactive tab inputs mounted in the DOM (hidden with CSS) rather than removing/re-rendering them?
+> **Model Answer**: Vanilla JavaScript event handlers (such as `document.getElementById("prodCarbon").value` in `manufacturer.js`) and native browser HTML5 constraint validation expect every form control to exist in the DOM at submit time. Hiding inactive panels with CSS keeps every input accessible to JavaScript and preserves entered values across tab switches, while capturing the DOM `invalid` event automatically switches to a hidden tab if a required field inside it fails validation.
+
+#### Q2: Why does CSS Grid use `minmax(0, 1fr)` instead of bare `1fr` for main workspace columns?
+> **Model Answer**: A bare `1fr` track in CSS Grid defaults to `minmax(auto, 1fr)`, meaning its minimum width expands to fit long unbreakable content like `<pre>` blocks, wallet addresses, or wide tables—causing horizontal page overflow (`overflow-x`). Writing `minmax(0, 1fr)` allows the column to shrink down to its container bounds so inner scrollable tables or `text-overflow: ellipsis` chips stay responsive at `1280px`, `768px`, and `375px`.
+
+#### Q3: How do you maintain mobile performance and accessibility when building a blurred dark glassmorphism UI?
+> **Model Answer**: First, keep animations limited to compositor properties (`transform` and `opacity` / lightweight `box-shadow` pulse dots) and disable them inside `@media (prefers-reduced-motion: reduce)`. Second, fall back to a higher-opacity solid background without `backdrop-filter: blur()` on narrow mobile screens (`<= 768px`) to avoid heavy mobile GPU compositing passes. Third, maintain clear WCAG contrast on slate backgrounds and add visible `:focus-visible` cyan outlines on all interactive controls.
