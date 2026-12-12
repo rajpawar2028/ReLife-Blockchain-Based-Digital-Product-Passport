@@ -356,3 +356,30 @@ git checkout -- frontend/admin.html
 ```powershell
 git checkout -- frontend/dashboard.html frontend/css/theme.css
 ```
+
+---
+
+## Post-Redesign Fix — Glass Table Visibility & Responsive Overflow (`manufacturer.html` + Shared Tables)
+
+### Root Cause
+In `frontend/css/theme.css`, `.gd-scroll-area` is a vertical flex column (`display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto;`) inside the `100vh` `.gd-workspace` on desktop viewports (`>= 1024px`). Because `.gd-main-card` declared `min-height: 0` with default `flex-shrink: 1`, flexbox shrank the **Registered Passports by Connected Manufacturer** card on `manufacturer.html` down to `56px` whenever `#registrationCard` filled the scroll viewport. Inside `.gd-main-card` (`display: flex; flex-direction: column`), `.table-responsive` had `overflow-x: auto` (which computes `overflow-y: auto` per the CSS Overflow spec, giving it an automatic flex minimum height of `0`), collapsing the table wrapper to `0px` (`clientHeight: 0`) and clipping all 3 table rows while `.card-header` and `#tablePagination` remained visible due to `overflow: visible` on the card.
+
+### Files Modified
+- [frontend/css/theme.css](frontend/css/theme.css):
+  - Prevented flex-column shrinkage on `.gd-scroll-area > *` (`flex-shrink: 0;`) and ensured `.gd-scroll-area .gd-main-card` grows naturally with its content (`height: auto; min-height: 0; overflow: visible; flex-shrink: 0;`), protecting `manufacturer.html`, `repair.html`, `owner.html`, `recycler.html`, `verify.html`, `product.html`, `admin.html`, and `dashboard.html`.
+  - Added `min-width: 0; max-width: 100%;` to `.gd-main-card` so wide tables scroll horizontally inside their wrapper rather than widening the page on mobile.
+  - Applied consistent horizontal-only scroll wrapper rules to both `.gd-page .table-responsive` and `.gd-page .table-container` (`width: 100%; max-width: 100%; overflow-x: auto; overflow-y: visible; flex: 0 0 auto;`, including inside `@media (max-width: 768px)`).
+  - Styled table rows for dark glass readability (`color: var(--gd-text)`, `rgba(255, 255, 255, 0.08)` row/header borders, `vertical-align: middle`, monospace `JetBrains Mono` for IDs/serials/addresses with `white-space: nowrap`, and `white-space: nowrap` for table badges/action buttons).
+  - Anchored `#tablePagination` cleanly below the table (`flex-shrink: 0; margin-top: 0.75rem; margin-bottom: 0.75rem; position: relative; z-index: 1;`) with `width: auto;` on `#tablePagination select`.
+
+### Verification (After Final Edit)
+- Headless Chrome DOM & screenshot inspection across `1280px`, `768px`, and `375px`:
+  - `manufacturer.html` (3 mocked items): All 3 rows visible (`rowCount: 3`, `wrapperClientH === wrapperScrollH`), all 6 columns (`ID`, `Serial Number`, `Product`, `Warranty`, `Registered Date`, `Actions`) present, light `#f8fafc` text with `rgba(255, 255, 255, 0.08)` borders, `JetBrains Mono` on ID and Serial Number, `View Passport` links targeting `/product.html?id=...`, pagination (`Page 1 of 1 (3 items)`, plus 7-item `Page 1 of 2` / `Page 2 of 2` Next/Prev check) positioned below the table, zero horizontal document overflow, and `0` console errors.
+  - `repair.html`, `admin.html` (directory table), `owner.html`, `recycler.html`, `verify.html`: Verified `overflow-y: visible` growth on `.gd-main-card`, non-collapsing `.table-responsive` / `.table-container` wrappers, and zero horizontal document overflow at `375px`, `768px`, and `1280px`.
+- `npx mocha test/frontend.test.js`: 10 local/static/JS checks passed (the 1 Pinata upload test returned `502` offline inside the sandbox).
+- `git diff --stat`: Confined strictly to `frontend/css/theme.css` and `UI_CHANGELOG.md`.
+
+### Rollback Instructions
+```powershell
+git checkout -- frontend/css/theme.css UI_CHANGELOG.md
+```
