@@ -169,6 +169,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             recyclabilityEl: verifyRecyclability,
             originEl: verifyOrigin,
             materialsEl: verifyMaterials,
+            metadataLinkEl: btnIpfsGateway,
           },
           ipfs,
           { timeoutMs: 8000 }

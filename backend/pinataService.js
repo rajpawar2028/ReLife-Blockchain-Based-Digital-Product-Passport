@@ -36,8 +36,78 @@ class PinataService {
       console.warn("[Pinata Warning] PINATA_JWT is configured but custom PINATA_GATEWAY is missing; using dedicated default gateway.");
     }
 
+    // Optional secondary IPFS Pinning Service API (PSA) configuration (non-blocking backup)
+    this.secondaryPinUrl = (process.env.SECONDARY_PIN_URL || "").trim();
+    this.secondaryPinToken = (process.env.SECONDARY_PIN_TOKEN || "").trim();
+
     // Local simulation storage for offline development & testing
     this.localMockStore = new Map();
+  }
+
+  /**
+   * Optional best-effort secondary IPFS pinning (e.g., IPFS Pinning Service API:
+   * Filebase, 4EVERLAND, or custom Pinning Service endpoint).
+   * Runs strictly AFTER Pinata succeeds; failures log a warning and NEVER fail the upload/mint.
+   * @param {string} cid - Confirmed IPFS Content Identifier from Pinata.
+   * @param {string} [customName] - Optional label for the pinned object.
+   * @param {Object} [options] - Optional overrides (e.g. postFn for unit testing).
+   */
+  async pinToSecondaryService(cid, customName = "ReLife-Passport-Backup", options = {}) {
+    const endpoint = ((options.url !== undefined ? options.url : process.env.SECONDARY_PIN_URL) || this.secondaryPinUrl || "").trim();
+    const token = ((options.token !== undefined ? options.token : process.env.SECONDARY_PIN_TOKEN) || this.secondaryPinToken || "").trim();
+
+    if (!endpoint || endpoint === "your_secondary_pin_url_here" || !cid) {
+      return { attempted: false, skipped: true, reason: "Secondary pinning service not configured" };
+    }
+
+    let safeHost = "secondary-ipfs-service";
+    try {
+      safeHost = new URL(endpoint).hostname;
+    } catch (_) {
+      // Keep generic label if endpoint URL is malformed
+    }
+
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (token && token !== "your_secondary_pin_token_here") {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
+      const postFn = typeof options.postFn === "function" ? options.postFn : axios.post;
+      const response = await postFn(
+        endpoint,
+        {
+          cid: String(cid),
+          name: String(customName || "ReLife-Passport-Backup").slice(0, 128),
+        },
+        {
+          timeout: options.timeoutMs || 5000,
+          headers,
+        }
+      );
+
+      if (!response || response.status < 200 || response.status >= 300) {
+        const msg = `Unexpected HTTP ${response ? response.status : "unknown"} from ${safeHost}`;
+        console.warn(`[IPFS Secondary Pin Warning] ${msg} (CID: ${cid}; primary Pinata pin unaffected)`);
+        return { attempted: true, pinned: false, endpointHost: safeHost, warning: msg };
+      }
+
+      return {
+        attempted: true,
+        pinned: true,
+        endpointHost: safeHost,
+        requestId: response.data?.requestid || response.data?.requestId || response.data?.pin?.cid || cid,
+      };
+    } catch (secErr) {
+      const reason = secErr?.response?.data?.error?.details || secErr?.response?.data?.error || secErr?.message || "Secondary pin failed";
+      console.warn(`[IPFS Secondary Pin Warning] Non-blocking backup pin failed at ${safeHost} for CID ${cid}: ${reason}`);
+      return {
+        attempted: true,
+        pinned: false,
+        endpointHost: safeHost,
+        warning: reason,
+      };
+    }
   }
 
   /**
@@ -108,6 +178,7 @@ class PinataService {
         ipfsUri: `ipfs://${cid}`,
         gatewayUrl: `${this.gateway}${cid}`,
         timestamp: new Date().toISOString(),
+        secondaryPin: { attempted: false, skipped: true, reason: "Mock mode active" },
       };
     }
 
@@ -138,6 +209,8 @@ class PinataService {
         throw new Error("Pinata did not return a confirmed IpfsHash for metadata JSON.");
       }
 
+      const secondaryPin = await this.pinToSecondaryService(cid, customName);
+
       return {
         success: true,
         isMock: false,
@@ -146,6 +219,7 @@ class PinataService {
         ipfsUri: `ipfs://${cid}`,
         gatewayUrl: `${this.gateway}${cid}`,
         timestamp: response.data.Timestamp || new Date().toISOString(),
+        secondaryPin,
       };
     } catch (error) {
       const errMsg =
@@ -180,6 +254,7 @@ class PinataService {
         filename: originalName,
         size: fileBuffer.length,
         timestamp: new Date().toISOString(),
+        secondaryPin: { attempted: false, skipped: true, reason: "Mock mode active" },
       };
     }
 
@@ -221,6 +296,8 @@ class PinataService {
         throw new Error("Pinata did not return a confirmed IpfsHash for uploaded file.");
       }
 
+      const secondaryPin = await this.pinToSecondaryService(cid, `ReLife-${originalName}`);
+
       return {
         success: true,
         isMock: false,
@@ -231,6 +308,7 @@ class PinataService {
         filename: originalName,
         size: fileBuffer.length,
         timestamp: response.data.Timestamp || new Date().toISOString(),
+        secondaryPin,
       };
     } catch (error) {
       const errMsg =

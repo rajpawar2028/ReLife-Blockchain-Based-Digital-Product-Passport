@@ -528,6 +528,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           recyclabilityEl: viewProdRecyclability,
           originEl: viewProdOrigin,
           materialsEl: viewProdMaterials,
+          metadataLinkEl: viewProdIpfs,
         },
         metadataURI,
         { timeoutMs: 8000 }

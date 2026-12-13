@@ -434,6 +434,7 @@ router.post("/upload-metadata", async (req, res, next) => {
       gatewayUrl: pinResult.gatewayUrl,
       pinned: pinResult.pinned !== false,
       isMock: pinResult.isMock,
+      secondaryPin: pinResult.secondaryPin || null,
       timestamp: pinResult.timestamp,
       metadata: passportMetadata,
     });
@@ -525,6 +526,7 @@ router.post("/upload-file", (req, res, next) => {
         randomFilename: randomFilename,
         size: pinResult.size,
         isMock: pinResult.isMock,
+        secondaryPin: pinResult.secondaryPin || null,
         timestamp: pinResult.timestamp,
       });
     } catch (uploadError) {

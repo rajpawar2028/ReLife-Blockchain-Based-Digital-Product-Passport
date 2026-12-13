@@ -7,8 +7,8 @@
 [![Ethers.js](https://img.shields.io/badge/Web3-Ethers.js%20v6-2535a0)](https://docs.ethers.org/v6/)
 [![Ethereum](https://img.shields.io/badge/Network-Sepolia%20Testnet-627EEA?logo=ethereum)](https://sepolia.etherscan.io/)
 [![IPFS](https://img.shields.io/badge/Storage-Pinata%20IPFS-65C9C6?logo=ipfs)](https://pinata.cloud/)
-[![Tests](https://img.shields.io/badge/Tests-334%20Passing-brightgreen)]()
-[![Coverage](https://img.shields.io/badge/Coverage-99%25%20Lines-brightgreen)]()
+[![Tests](https://img.shields.io/badge/Tests-356%20Passing-brightgreen)]()
+[![Coverage](https://img.shields.io/badge/Coverage-97.32%25%20Lines-brightgreen)]()
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
@@ -262,13 +262,13 @@ npx hardhat compile
 
 ### 5. Run the Automated Test Suite & Coverage
 ```bash
-# Run all 334 unit, integration, and failure-case tests
+# Run all 356 automated unit, integration, and failure-case tests
 npm test
 
-# Generate full code coverage report (99.02% lines, 100% statements)
+# Generate full code coverage report (97.32% lines, 98.73% statements)
 npm run coverage
 ```
-*Executes all 334 tests across 26 test suites covering contract logic, gas benchmarks, state machines, warranty validity, 2-step ownership transfers, authenticity secret verification, backend API validation, failure cases, and frontend integration (100% Statement Coverage, 99.02% Line Coverage).*
+*Executes all 356 tests across 29 test suites covering contract logic, gas benchmarks, state machines, warranty validity, 2-step ownership transfers, authenticity secret verification, backend API validation, failure cases, and frontend integration (`98.73%` statements, `88.61%` branches, `98.15%` functions, `97.32%` lines — see [`SECURITY_REPORT.md`](SECURITY_REPORT.md)).*
 
 ### 6. Sepolia Faucet & Deployment Steps
 
@@ -444,8 +444,8 @@ Every state mutation in `ReLife.sol` has been benchmarked for gas efficiency usi
     All input fields undergo strict server-side validation against a category whitelist, trimmed lengths, numeric bounds, and `ethers.isAddress`. File uploads inspect binary magic signatures (PNG, JPEG, WEBP, PDF), reject executables, stream directly via in-memory buffers (5 MB limit), and enforce two-tiered rate limiting (10 req/min for uploads, 429 on 11th; 100 req/min general API).
 13. **Secrets Hygiene & Automated Pre-Commit Defense (Area 5)**:
     Private keys and Pinata JWT credentials reside strictly on the server and never touch client-side bundles or git history. Automated pre-commit hooks (`scripts/check-secrets.js`) inspect staged diffs on every commit to block accidental credential leaks.
-14. **Comprehensive Failure Matrix & Gas Profiling (Area 6)**:
-    332 automated tests covering unauthorized callers, duplicate serials, nonexistent IDs, zero addresses, state invariant locks, and boundary limits. Rigorous gas profiling in [`GAS_REPORT.md`](GAS_REPORT.md) and 99.02% line coverage (100% statements, 92.25% branches).
+14. **Comprehensive Failure Matrix, Gas Profiling & Security Audit**:
+    356 automated tests covering unauthorized callers, duplicate serials, nonexistent IDs, zero addresses, state invariant locks, and boundary limits. Rigorous gas profiling in [`GAS_REPORT.md`](GAS_REPORT.md), Slither static analysis in [`SECURITY_REPORT.md`](SECURITY_REPORT.md), and `97.32%` line coverage (`98.73%` statements, `98.15%` functions, `88.61%` branches).
 
 ### Mobile Phone Camera Testing Guide
 Because modern mobile operating systems (iOS Safari & Android Chrome) mandate a Secure Context (HTTPS or localhost) for camera access via `getUserMedia`:
@@ -464,29 +464,40 @@ Because modern mobile operating systems (iOS Safari & Android Chrome) mandate a 
 
 ---
 
-## 11. Known Limitations (Academic & Prototype Scope)
+## 11. Limitations (Honest Engineering Assessment)
 
-1. **Physical-to-Digital Anchor**: A QR code sticker alone does not cryptographically prove that the physical hardware in hand is genuine. An attacker could paste a legitimate QR code onto a counterfeit device. Production deployments should pair the passport with cryptographic NFC chips with asymmetric public-key challenge-response.
-2. **Public IPFS Data**: IPFS data is distributed and publicly queryable. While this aligns with open sustainability reporting, proprietary engineering schematics or sensitive customer data must not be uploaded without client-side encryption.
-3. **Test Network Environment**: The contract is deployed to Ethereum Sepolia. Block times, gas prices, and network finality on Sepolia represent a testnet environment and do not carry real monetary value.
+Every architectural limitation below is explicitly labeled **Fixed**, **Mitigated**, or **Only Documented** so evaluators have a realistic engineering view of what v1 solves and what remains open for v2:
+
+| # | Limitation | Honest Status | Details & Evidence |
+| :--- | :--- | :--- | :--- |
+| 1 | **QR Code Stickers Can Be Copied** | **Mitigated (Not Solved)** | Anyone can photograph or photocopy a printed QR code onto counterfeit hardware. ReLife mitigates cloning via a 32-byte random physical secret committed on-chain as `keccak256(secret)` (`verifySecret`) plus IP-anonymized scan velocity tracking (`POST /api/scans/:id` flags `> 5` scans or `>= 3` networks/10m), **but only cryptographic NFC / Secure Element challenge-response hardware prevents cloning**. |
+| 2 | **Blockchain Proves Records, Not Physical Reality** | **Only Documented** | Ethereum guarantees that submitted claims (carbon footprint, origin, battery repair notes) cannot be altered *after* confirmation, **not** whether the physical device actually weighs or uses what was claimed before submission. |
+| 3 | **Single `DEFAULT_ADMIN_ROLE` Account** | **Mitigated Off-Chain / Proposed for v2** | One deployer EOA controls role onboarding (`registerManufacturer`, `grantRole`, `revokeRole`) and emergency circuit-breaker `pause()`/`unpause()`. Compromising that key compromises governance. Last-admin self-revocation is blocked in contract (`Fixed`), while multi-sig custody is **Proposed for v2** ([`SECURITY_REPORT.md`](SECURITY_REPORT.md)). |
+| 4 | **Manufacturer & Partner Honesty** | **Mitigated (Role-Gated Trust)** | `AccessControl` blocks anonymous wallets from registering fake passports (`Fixed`), **but authorized manufacturers, repair centers, and recyclers are still trusted to enter truthful sustainability, diagnostic, and recycling claims**. |
+| 5 | **Public Data & Privacy Constraints** | **Only Documented** | All Ethereum Sepolia state (`Product`, repair history, custody addresses, event logs) and public IPFS JSON metadata are readable worldwide. Consumer scan analytics mitigate IP PII using salted HMAC-SHA256 digests (`Mitigated`), **but no PII, invoices, or trade secrets may ever be pinned to public IPFS or stored on-chain**. |
+| 6 | **Sepolia Testnet Only & EIP-170 Bytecode Cap** | **Only Documented (v1 Scope)** | Live contract [`0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0`](https://sepolia.etherscan.io/address/0xB13c5E5855E7dfa3dCBC25791a2afB5d6AbE5AA0) runs on Ethereum Sepolia test ETH with zero real-world financial finality. Compiled bytecode is **`28,188` bytes**, exceeding Ethereum Mainnet's **`24,576`-byte EIP-170** cap ([`SECURITY_REPORT.md`](SECURITY_REPORT.md)); Mainnet deployment requires modularizing v2 first. |
 
 ---
 
 ## 12. Future Scope & Roadmap
 
-* **Layer 2 Rollup Migration**: Deploy contract to Arbitrum, Optimism, or Base to reduce passport minting costs to under \$0.01 per product.
-* **Cryptographic NFC / Secure Element Pairing**: Bind digital passports to tamper-proof NFC tags equipped with ECDSA challenge-response signatures.
-* **Zero-Knowledge Proofs (ZKP)**: Implement zk-SNARKs allowing manufacturers to prove compliance with EU carbon limits without revealing proprietary trade secrets.
-* **ERC-721 / ERC-1155 Tokenization**: Wrap passports as non-fungible tokens for cross-dApp interoperability in decentralized insurance and asset financing.
+* **Multisig Governance & EIP-170 Modularization (v2 Contract):** Split view/overloaded helpers or deploy behind a lightweight proxy so bytecode drops comfortably below `24,576` bytes, and transfer `DEFAULT_ADMIN_ROLE` to a 2-of-3 / 3-of-5 **Gnosis Safe** multisig with a governance timelock.
+* **Layer 2 Rollup Migration:** Deploy ReLife v2 to Arbitrum, Optimism, or Base for sub-\$0.01 passport minting fees and ~2s confirmation UX in high-volume retail supply chains.
+* **Cryptographic NFC / Secure Element Pairing:** Replace printed static QR codes with tamper-evident NFC tags capable of ECDSA challenge-response signatures verified against an on-chain hardware public key.
+* **Zero-Knowledge & Selective Disclosure (ZKP / Encrypted IPFS):** Allow manufacturers to prove EU Digital Product Passport regulatory thresholds (e.g. recycled-content compliance) without exposing proprietary Bill of Materials suppliers.
+* **ERC-721 / ERC-1155 Passport Interoperability:** Represent transferable device custody via standard NFT interfaces for circular insurance, refurbished marketplaces, and warranty-backed resale financing.
 
 ---
 
-## 13. Presentation & Academic Viva Resources
+## 13. Security, API & Demo Resources
 
-* **Live Presentation Talk Track**: See [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md) for a step-by-step 5-minute live demo script.
-* **Architecture Decision Records (ADRs)**: See [`DECISIONS.md`](DECISIONS.md) for design trade-offs and rationale.
-* **Comprehensive Viva & Study Guide**: See [`LEARN.md`](LEARN.md) for plain-English explanations of all concepts and answers to 36 typical university viva questions.
-* **Project Progress Log**: See [`PROGRESS.md`](PROGRESS.md) for the complete phase checklist.
+* **Short 3-Minute Live Demo Script**: [`DEMO_QUICK.md`](DEMO_QUICK.md) (concise judge/viva walkthrough on Vercel + Render + Swagger UI).
+* **Full 5-Minute Viva Presentation Script**: [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md) (detailed talking points and extended scenarios).
+* **Security Audit & Coverage Report**: [`SECURITY_REPORT.md`](SECURITY_REPORT.md) (`Slither 0.11.6`, `solidity-coverage v0.8.17` at `97.32%` lines / `98.73%` statements across `356+` tests, accepted vs v2 fixes).
+* **Public REST API Reference & Swagger Docs**: [`API.md`](API.md) and live interactive `/api/docs` / `/api/openapi.json` (`GET /api/passport/:id`, `GET /api/verify/:serial`, Pinata + PSA secondary IPFS pinning).
+* **Architecture Decision Records (ADRs)**: [`DECISIONS.md`](DECISIONS.md) for engineering trade-offs and design rationale.
+* **Comprehensive Viva & Study Guide**: [`LEARN.md`](LEARN.md) for plain-English explanations and viva Q&A across every phase.
+* **Project Progress & Rollback Plan**: [`PROGRESS.md`](PROGRESS.md) and [`ROLLBACK.md`](ROLLBACK.md).
 
 ---
 

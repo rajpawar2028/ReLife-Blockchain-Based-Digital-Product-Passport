@@ -9,6 +9,7 @@ const CHAIN_ID = 11155111;
 const IPFS_GATEWAYS = [
   'https://azure-obedient-capybara-150.mypinata.cloud/ipfs/',
   'https://ipfs.io/ipfs/',
+  'https://dweb.link/ipfs/',
   'https://gateway.pinata.cloud/ipfs/',
 ];
 
@@ -58,12 +59,22 @@ function extractIpfsPath(uri) {
 
 /**
  * Converts an ipfs:// URI (or bare CID) to an HTTPS gateway URL.
- * Defaults to the dedicated Pinata gateway (azure-obedient-capybara-150.mypinata.cloud).
+ * Defaults to the dedicated Pinata gateway (azure-obedient-capybara-150.mypinata.cloud),
+ * or accepts a custom gateway base string, numeric fallback index, or { all: true }.
  */
-function ipfsToHttp(uri, gatewayBase) {
+function ipfsToHttp(uri, gatewayBaseOrOptions) {
   const clean = toSafeString(uri).trim();
   if (!clean || clean === 'none' || clean === '-') return '';
-  const base = (gatewayBase || IPFS_GATEWAYS[0]).replace(/\/+$/, '') + '/';
+  if (gatewayBaseOrOptions && typeof gatewayBaseOrOptions === 'object' && gatewayBaseOrOptions.all) {
+    return getIpfsGatewayUrls(clean);
+  }
+  let chosenGateway = IPFS_GATEWAYS[0];
+  if (typeof gatewayBaseOrOptions === 'number' && IPFS_GATEWAYS[gatewayBaseOrOptions]) {
+    chosenGateway = IPFS_GATEWAYS[gatewayBaseOrOptions];
+  } else if (typeof gatewayBaseOrOptions === 'string' && gatewayBaseOrOptions.trim()) {
+    chosenGateway = gatewayBaseOrOptions.trim();
+  }
+  const base = chosenGateway.replace(/\/+$/, '') + '/';
   const cidPath = extractIpfsPath(clean);
   if (cidPath) {
     return base + cidPath;
@@ -220,7 +231,7 @@ function extractPassportMetadata(data) {
  * Country of Origin, and Bill of Materials chips using strict DOM textContent (no innerHTML).
  */
 async function renderIpfsMetadataCards(elements, metadataURI, options = {}) {
-  const { carbonEl, recyclabilityEl, originEl, materialsEl, docLinkEl } = elements || {};
+  const { carbonEl, recyclabilityEl, originEl, materialsEl, docLinkEl, metadataLinkEl } = elements || {};
   const timeoutMs = options.timeoutMs || 8000;
 
   const setTextAll = (text) => {
@@ -242,11 +253,12 @@ async function renderIpfsMetadataCards(elements, metadataURI, options = {}) {
   if (!res.ok) {
     const renderUnavailable = (el) => {
       if (!el) return;
-      el.textContent = 'Metadata unavailable ';
+      el.textContent = 'Metadata unavailable, ';
       const retryBtn = document.createElement('button');
       retryBtn.type = 'button';
       retryBtn.className = 'gd-retry-link';
-      retryBtn.textContent = 'Retry';
+      retryBtn.textContent = 'retry';
+      retryBtn.setAttribute('aria-label', 'Retry loading metadata from IPFS');
       retryBtn.addEventListener('click', () => {
         renderIpfsMetadataCards(elements, cleanUri, options);
       });
@@ -258,6 +270,12 @@ async function renderIpfsMetadataCards(elements, metadataURI, options = {}) {
     renderUnavailable(originEl);
     renderUnavailable(materialsEl);
     return res;
+  }
+
+  if (metadataLinkEl && res.gatewayUrl) {
+    metadataLinkEl.href = res.gatewayUrl;
+    metadataLinkEl.target = '_blank';
+    metadataLinkEl.rel = 'noopener noreferrer';
   }
 
   const parsed = extractPassportMetadata(res.data);

@@ -29,6 +29,8 @@ const contractData = loadContractData();
 const ipfsRouter = require("./routes/ipfs");
 const authenticityRouter = require("./routes/authenticity");
 const scansRouter = require("./routes/scans");
+const { passportRouter, verifyRouter } = require("./routes/passport");
+const { buildOpenApiSpec, buildSwaggerHtml } = require("./openapi");
 const pinataService = require("./pinataService");
 
 const app = express();
@@ -255,6 +257,7 @@ app.post("/api/upload", uploadLimiter, async (req, res) => {
       gatewayUrl: pinResult.gatewayUrl,
       pinned: pinResult.pinned !== false,
       isMock: pinResult.isMock,
+      secondaryPin: pinResult.secondaryPin || null,
       timestamp: pinResult.timestamp,
       metadata: normalizedMetadata,
     });
@@ -283,6 +286,21 @@ app.use("/api/scans", scansRouter);
 // Rate limit reset utility endpoint (for isolated testing)
 app.post("/api/test/reset-rate-limit", (req, res) => {
   res.status(200).json({ success: true, message: "Rate limit reset endpoint ready." });
+});
+
+// Public read-only blockchain passport & serial verification routes (protected by generalApiLimiter: 100 req/min)
+app.use("/api/passport", generalApiLimiter, passportRouter);
+app.use("/api/verify", generalApiLimiter, verifyRouter);
+
+// Interactive Swagger / OpenAPI 3.0 documentation endpoints
+app.get(["/api/openapi.json", "/api/docs.json"], (req, res) => {
+  const activeContract = loadContractData();
+  const baseUrl = `${req.protocol}://${req.get("host") || "relife-blockchain-backend.onrender.com"}`;
+  res.status(200).json(buildOpenApiSpec(activeContract, baseUrl));
+});
+
+app.get(["/api/docs", "/api/docs/"], (_req, res) => {
+  res.status(200).type("html").send(buildSwaggerHtml());
 });
 
 // -------------------------------------------------------------

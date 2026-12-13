@@ -1740,3 +1740,90 @@ When decoupling a Web3 frontend (hosted on **Vercel** at `https://relife-blockch
 
 #### Q3: Why should event logs be combined with a live `hasRole()` view check when rendering an Admin directory?
 > **Model Answer**: Past `ManufacturerRegistered` or `RoleGranted` logs record historical actions, not whether an admin later called `revokeRole`. By cross-checking every candidate address against live `contract.hasRole(roleHash, account)`, the UI guarantees current `Active` vs `Revoked` authorization state is accurate.
+
+
+---
+
+## Task A1: Smart Contract Static Analysis, Coverage Metrics & EIP-170 Bytecode Limits
+
+### 1. Concepts Explained Simply
+- **Static Analysis (Slither) vs. Symbolic Execution (Mythril) vs. Coverage (`solidity-coverage`)**:
+  - **Static Analysis (Slither)** reads the Solidity AST (Abstract Syntax Tree) and control-flow graph without executing transactions — finishing in seconds and spotting patterns like reentrancy, unchecked calls, `timestamp` dependence, and cyclomatic complexity. Because it approximates data-flow with heuristics (taint tracking), it can produce false positives (such as flagging `status == Status.InRepair` inside functions that emit `block.timestamp`).
+  - **Symbolic Execution (Mythril)** explores execution paths using algebraic constraints (`z3` solver) to prove whether a sequence of transactions can actually reach a broken invariant.
+  - **Code Coverage (`solidity-coverage`)** instruments Solidity code before running Hardhat unit tests to measure exactly which **statements** (`98.73%`), **branches** (`88.61%`), **functions** (`98.15%`), and **lines** (`97.32%`) were exercised — revealing untested code such as the 5-argument `logRepair(serialNumber, ...)` overload.
+- **What is EIP-170 (Contract Size Limit)?**: Spurious Dragon (EIP-170) caps deployed EVM contract runtime bytecode at **24,576 bytes** (`24 KB`) on Ethereum Mainnet to prevent DoS during block state reads. Hardhat tests pass with `allowUnlimitedContractSize: true`, and Sepolia accepted `28,188` bytes, so our live demo works, but moving to Mainnet requires refactoring into smaller contracts or libraries before deployment.
+
+### 2. Three Viva / Interview Questions (Smart Contract Security Audits)
+
+#### Q1: Why did Slither flag `status == Status.InRepair` under `incorrect-equality` (Medium), and how do you triage a false positive?
+> **Model Answer**: Slither warns against strict `==` in functions tainted by `block.timestamp` or ETH balances because timing checks like `block.timestamp == deadline` or `address(this).balance == target` can be skipped or griefed. Inspecting `ReLife.sol` lines `#L659`, `#L688`, `#L774`, and `#L1376` confirms we only compare discrete `enum Status` states (`InRepair`, `Manufactured`, `Recycled`) and the zero-sentinel `warrantyEnd == 0`, so every one of the 8 Medium alerts is a safe false positive.
+
+#### Q2: Why isn't `block.timestamp` usage in ReLife's warranty functions exploitable, even though Slither flagged 10 Low `timestamp` warnings?
+> **Model Answer**: Validators on Proof-of-Stake Ethereum can only nudge `block.timestamp` within ~12–15 seconds without violating consensus rules. ReLife's warranties last months (`warrantyMonths * 30 days`), and `OwnershipRecord` / `RepairRecord` timestamps only record history — unlike on-chain lotteries or millisecond auctions where 12 seconds could decide winners.
+
+#### Q3: What does the EIP-170 compiler warning (`28,188 bytes > 24,576 bytes`) mean for ReLife's production roadmap?
+> **Model Answer**: While Hardhat's local node (`allowUnlimitedContractSize: true`) and Sepolia allow this contract, Ethereum Mainnet strictly rejects contract deployments larger than `24,576` bytes. For Mainnet v2, we would trim duplicate overloaded functions, move read-only views into a separate reader helper, or split role/warranty modules so deployed bytecode stays comfortably under `24 KB`.
+
+
+---
+
+## Task A2: IPFS Gateway Failover, `AbortController` Timeouts & Non-Blocking Secondary Pinning
+
+### 1. Concepts Explained Simply
+- **Why One IPFS Gateway Is a Single Point of Failure**: Even though IPFS content lives on a decentralized network addressed by its CID hash, browsers fetch files through HTTP gateways (`mypinata.cloud`, `ipfs.io`, `dweb.link`). Public gateways sometimes rate-limit (`429`), hang (`504`), or stall due to regional DNS issues. Trying gateways sequentially with an `AbortController` (`8s` cap per hop) prevents a hanging gateway from freezing the Verification page forever.
+- **Why Secondary Pinning Must Be Non-Blocking**: Pinning to a second provider (`SECONDARY_PIN_URL`, using the standard IPFS Pinning Service API by CID) adds geographic redundancy so metadata stays available even if Pinata has downtime. Making it **best-effort (warn on error, never fail the HTTP response)** ensures a backup service outage never stops manufacturers from minting valid passports once Pinata has confirmed the primary CID.
+
+### 2. Three Viva / Interview Questions (IPFS Resilience)
+
+#### Q1: How does `AbortController` prevent slow IPFS gateways from hanging a browser verification page?
+> **Model Answer**: `fetch()` in browsers does not cancel itself after a short timeout by default. Passing `controller.signal` alongside `setTimeout(() => controller.abort(), 8000)` aborts any stalled HTTP request at 8 seconds so `fetchIpfsMetadata()` can immediately fall back to `ipfs.io` or `dweb.link`.
+
+#### Q2: What is the IPFS Pinning Service API (PSA), and why can our backend replicate pins to a second provider by sending only the CID?
+> **Model Answer**: The IPFS Pinning Service API defines a vendor-neutral REST endpoint (`POST /pins` with `{ cid, name }` and Bearer token) supported by providers like Filebase and 4EVERLAND. Because IPFS is content-addressed, once Pinata returns a confirmed CID, the backend only sends that tiny CID string to the second pinner instead of re-uploading large binaries twice.
+
+#### Q3: Why should a secondary pinning failure only log a warning instead of returning HTTP `502` to the manufacturer?
+> **Model Answer**: Once the primary Pinata upload returns a confirmed CID, the passport data is already pinned and safe to write onto Ethereum. Returning HTTP `502` just because an optional secondary backup service timed out would block minting unnecessarily and harm availability. Logging a warning keeps redundancy transparent to operators without breaking core UX.
+
+
+---
+
+## Task A3: Read-Only Blockchain REST APIs, BigInt Serialization & OpenAPI/Swagger
+
+### 1. Concepts Explained Simply
+- **Read-Only Contract API vs. Write Wallet Signing**: Public verification endpoints like `GET /api/passport/:id` and `GET /api/verify/:serial` only read blockchain state (`view` calls via `JsonRpcProvider`). Because reads cost 0 gas and require no wallet signature, any third-party app or barcode scanner can query ReLife over plain REST/JSON without MetaMask or server private keys.
+- **Handling `BigInt` Safely in Express JSON**: Ethers.js v6 returns `uint256` numbers (timestamps, IDs, repair counts) as native JavaScript `BigInt`s (`1n`, `1765600000n`). Calling `res.json()` directly throws `TypeError: Do not know how to serialize a BigInt`, so our serializers convert them explicitly to safe numbers or ISO strings.
+- **Render Ephemeral Container Safety**: Render containers reset their local filesystem on redeploy/restart. Keeping `/api/passport/:id`, `/api/verify/:serial`, and `/api/docs` completely stateless (zero disk writes, reading `process.env.PORT`) ensures full cloud reliability.
+
+### 2. Three Viva / Interview Questions (Public Blockchain APIs)
+
+#### Q1: Why don't `GET /api/passport/:id` and `GET /api/verify/:serial` use `SEPOLIA_PRIVATE_KEY` or create a wallet signer?
+> **Model Answer**: All queried Solidity functions (`verifyProduct`, `getWarranty`, `getRepairs`, `isSerialRegistered`) are read-only `view` functions executed locally by a Sepolia RPC node at zero gas cost. Omitting private keys completely eliminates the blast radius if the API tier is ever targeted.
+
+#### Q2: What happens if you call `res.json()` directly on an Ethers v6 struct containing `uint256` values, and how did we solve it?
+> **Model Answer**: Ethers v6 decodes `uint256` fields as native JavaScript `BigInt` values, and `JSON.stringify` throws a `TypeError` when encountering `BigInt`. We normalize every field through helper serializers (`toNumber`, `toIsoDate`, explicit `String(...)`) before returning JSON.
+
+#### Q3: Why is serving `/api/openapi.json` and Swagger UI at `/api/docs` valuable alongside frontend dApp pages?
+> **Model Answer**: Supply-chain ERPs, customs scanners, and mobile partner apps often integrate via REST APIs rather than browser wallets. Exposing machine-readable OpenAPI 3.0 schemas lets partners test endpoints live in `/api/docs` or auto-generate typed HTTP clients in seconds.
+
+
+---
+
+## Task A4: Trust Boundaries, the Oracle Problem & Honest Documentation
+
+### 1. Concepts Explained Simply
+- **The Blockchain "Oracle / Reality" Problem**: Blockchains only guarantee integrity *after* data enters a transaction ("garbage in, immutable garbage out"). Even with smart contracts, a dishonest authorized manufacturer could enter `20 kg CO2e` instead of `85 kg CO2e`, or sticker a legitimate QR onto a fake shell — which is why ReLife labels those as **Mitigated** or **Only Documented**, reserving true physical-to-digital cryptographic guarantees for future hardware NFC secure elements and third-party auditors.
+- **Mitigated vs. Fixed vs. Only Documented**: Honest security engineering clearly distinguishes:
+  - **Fixed:** Code-level enforcement (e.g., last-admin revoke protection `ReLife__CannotRevokeLastAdmin`).
+  - **Mitigated:** Partial reduction of risk (e.g., scan-velocity alerts + secret hash check reduce QR cloning impact, and offline key discipline limits single-admin exposure).
+  - **Only Documented:** Operational or architectural limit deferred to v2 (e.g., Sepolia testnet scope, EIP-170 `28,188`-byte bytecode limit, manufacturer off-chain honesty, public IPFS readability).
+
+### 2. Three Viva / Interview Questions (Limitations & Production Readiness)
+
+#### Q1: Can a blockchain guarantee that a manufacturer didn't fake a laptop's carbon footprint before minting its passport?
+> **Model Answer**: No — that is the classic **blockchain oracle problem**. Ethereum guarantees the recorded data and actor address cannot be secretly changed later, so any fraud remains permanently attributable to that manufacturer's address, but off-chain audits or IoT sensor attestations are still needed to verify physical measurements before minting.
+
+#### Q2: If a counterfeiter photocopies a ReLife QR sticker onto 100 fake phones, how does ReLife detect it, and what would completely solve it in v2?
+> **Model Answer**: In v1, copying the sticker is **mitigated** (not solved) via an off-chain physical secret (`verifySecret`) plus scan-velocity alerts (`> 5` scans or `>= 3` distinct HMAC-hashed IPs in 10 minutes). Completely solving physical cloning in v2 requires hardware **cryptographic NFC / Secure Element chips** that sign a fresh random nonce per tap with an unexportable hardware private key.
+
+#### Q3: What changes are needed before deploying ReLife to Ethereum Mainnet or an L2 rollup?
+> **Model Answer**: First, trim or split `ReLife.sol` below Ethereum's `24,576`-byte **EIP-170** size limit (v1 is `28,188` bytes). Second, transfer `DEFAULT_ADMIN_ROLE` to a **Gnosis Safe multisig** so a single EOA compromise cannot pause the system or authorize rogue manufacturers. Third, evaluate Arbitrum/Base/Optimism for low user gas fees.
