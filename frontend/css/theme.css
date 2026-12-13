@@ -851,6 +851,64 @@ pre,
   display: block;
 }
 
+/* IPFS Recyclability Bar, BOM Chips & Retry Link */
+.gd-score-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.gd-score-bar {
+  width: 100%;
+  height: 7px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--gd-border);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.gd-score-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gd-cyan), var(--gd-emerald));
+  border-radius: 9999px;
+  transition: width var(--gd-ease);
+}
+
+.gd-bom-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.gd-bom-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  background: rgba(6, 182, 212, 0.12);
+  border: 1px solid rgba(6, 182, 212, 0.35);
+  color: var(--gd-cyan-400);
+}
+
+.gd-retry-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin-left: 0.35rem;
+  color: var(--gd-cyan-400);
+  font-family: var(--gd-font-sans);
+  font-size: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.gd-retry-link:hover {
+  color: #ffffff;
+}
+
 .gd-mega-icon {
   width: 40px;
   height: 40px;

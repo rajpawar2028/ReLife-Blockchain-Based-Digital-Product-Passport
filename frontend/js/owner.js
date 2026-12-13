@@ -169,7 +169,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         } else {
           transferActions = `
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top: 1rem;">
-              <a href="/product.html?id=${pId}" class="btn btn-outline" style="flex:1; font-size:0.85rem;" target="_blank">
+              <a href="/product.html?id=${pId}" class="btn btn-outline" style="flex:1; font-size:0.85rem;" target="_blank" rel="noopener noreferrer">
                 View Passport & QR
               </a>
               <button class="btn btn-primary" style="flex:1; font-size:0.85rem;" onclick="toggleTransferForm('${pId}')">
@@ -210,6 +210,13 @@ document.addEventListener("DOMContentLoaded", async () => {
               <strong>Ownership Pedigree:</strong> ${history.length} transfer(s) recorded.
             </div>
 
+            <div class="history-list" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem 0.75rem; font-size: 0.78rem;">
+              <div><span style="color: var(--text-muted);">Carbon:</span> <strong id="ownerCarbon_${pId}">Loading...</strong></div>
+              <div><span style="color: var(--text-muted);">Recyclability:</span> <strong id="ownerScore_${pId}">Loading...</strong></div>
+              <div><span style="color: var(--text-muted);">Origin:</span> <strong id="ownerOrigin_${pId}">Loading...</strong></div>
+              <div><span style="color: var(--text-muted);">Materials:</span> <strong id="ownerMaterials_${pId}">Loading...</strong></div>
+            </div>
+
             <div style="margin-top: 0.6rem; font-size: 0.85rem; color: #cbd5e1; border-top: 1px dashed var(--dark-border); padding-top: 0.5rem;">
               <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span>&#128295; <strong>Service History:</strong></span>
@@ -219,7 +226,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               </div>
               ${repList.length > 0 ? `
                 <div style="margin-top: 0.4rem; padding: 0.4rem 0.6rem; background: rgba(15,23,42,0.6); border-radius: 4px; font-size: 0.8rem;">
-                  Latest: <em>${repList[repList.length - 1].repairType || 'Maintenance'}</em> 
+                  Latest: <em>${(typeof window.toSafeString === 'function' ? window.toSafeString(repList[repList.length - 1].repairType) : String(repList[repList.length - 1].repairType || '')) || 'Maintenance'}</em> 
                   ${repList[repList.length - 1].timestamp ? `(${new Date(Number(repList[repList.length - 1].timestamp) * 1000).toLocaleDateString()})` : ''}
                 </div>
               ` : ''}
@@ -232,6 +239,19 @@ document.addEventListener("DOMContentLoaded", async () => {
         `;
 
         productsGrid.appendChild(card);
+
+        if (window.ReLifeIPFS && typeof window.ReLifeIPFS.renderIpfsMetadataCards === "function") {
+          window.ReLifeIPFS.renderIpfsMetadataCards(
+            {
+              carbonEl: document.getElementById(`ownerCarbon_${pId}`),
+              recyclabilityEl: document.getElementById(`ownerScore_${pId}`),
+              originEl: document.getElementById(`ownerOrigin_${pId}`),
+              materialsEl: document.getElementById(`ownerMaterials_${pId}`),
+            },
+            prod.metadataURI,
+            { timeoutMs: 8000 }
+          );
+        }
       });
     } catch (err) {
       console.error("Error loading owned products:", err);

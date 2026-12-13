@@ -1696,3 +1696,26 @@ When decoupling a Web3 frontend (hosted on **Vercel** at `https://relife-blockch
 
 #### Q3: How do you maintain mobile performance and accessibility when building a blurred dark glassmorphism UI?
 > **Model Answer**: First, keep animations limited to compositor properties (`transform` and `opacity` / lightweight `box-shadow` pulse dots) and disable them inside `@media (prefers-reduced-motion: reduce)`. Second, fall back to a higher-opacity solid background without `backdrop-filter: blur()` on narrow mobile screens (`<= 768px`) to avoid heavy mobile GPU compositing passes. Third, maintain clear WCAG contrast on slate backgrounds and add visible `:focus-visible` cyan outlines on all interactive controls.
+
+
+---
+
+## Decentralized IPFS Metadata, Content Identifiers (CIDs), Gateways & Ethers Indexed Events
+
+### 1. Concepts Explained Simply
+- **What is IPFS?** IPFS (InterPlanetary File System) is a decentralized peer-to-peer file network. Instead of asking a single server at a location URL (`https://myserver.com/file.json`), IPFS looks up files across connected nodes around the world.
+- **What is a CID?** A CID (**Content Identifier**, like `bafkreia2...`) is a cryptographic hash fingerprint generated directly from the bytes of your file or JSON. Because the address *is* the hash of the content, changing even one character produces a completely different CID — making off-chain DPP metadata tamper-evident when that CID is stored on Ethereum.
+- **What is an IPFS Gateway?** An HTTPS bridge server (like your Pinata dedicated gateway `https://azure-obedient-capybara-150.mypinata.cloud/ipfs/<CID>`, `ipfs.io`, or `gateway.pinata.cloud`) that retrieves the IPFS content from peers and serves it over standard HTTPS so web browsers can fetch it.
+- **Why Can't Standard Browsers Open `ipfs://` Directly?** Normal browsers (Chrome, Safari, mobile phones) only understand `http://` and `https://` out of the box — they do not run an IPFS peer-to-peer daemon unless a specialized extension or browser like Brave is installed. Therefore, clicking `<a href="ipfs://...">` or running `fetch("ipfs://...")` fails unless the frontend converts `ipfs://<CID>` to `https://<gateway>/ipfs/<CID>` via `ipfsToHttp()`.
+- **Why Did Timeline Serial Print `[object Object]`?** In Solidity, marking a dynamic string event parameter `indexed` (`string indexed serialNumber`) stores the `keccak256` hash in an EVM log topic rather than raw text. Ethers v6 decodes that topic as an `Indexed` wrapper object (`{ _isIndexed: true, hash }`). Template interpolation calls `.toString()` on that object, producing `"[object Object]"`. Reading the plaintext `serialNumber` from `verifyProduct()` and passing values through `toSafeString()` eliminates the bug cleanly.
+
+### 2. Three Viva / Interview Questions (IPFS & Blockchain Metadata)
+
+#### Q1: Why store large product metadata (Bill of Materials, carbon metrics, photos) on IPFS and only the `ipfs://<CID>` string on Ethereum?
+> **Model Answer**: Storing kilobytes or megabytes directly on Ethereum mainnet or Sepolia costs prohibitive gas fees because every byte of EVM storage must be replicated across all full nodes permanently. By pinning JSON and documents to IPFS and storing only the tiny 59-character content-addressed CID on-chain, the dApp keeps gas costs minimal while still guaranteeing cryptographic immutability (any modification changes the CID and won't match the on-chain hash).
+
+#### Q2: Why can't web browsers run `fetch("ipfs://...")` directly, and why should a production dApp configure fallback gateways with timeouts?
+> **Model Answer**: Standard web browsers lack native peer-to-peer libp2p / IPFS protocol handlers, so `ipfs://` URIs fail unless translated into `https://.../ipfs/<CID>` through an HTTP IPFS gateway. Because public gateways can hit HTTP 429 rate limits or experience temporary propagation delays, configuring a dedicated gateway first (`azure-obedient-capybara-150.mypinata.cloud`) followed by fallback gateways (`ipfs.io`, `gateway.pinata.cloud`) with an `AbortController` timeout ensures reliable consumer verification.
+
+#### Q3: What happens in Solidity and Ethers.js when an event parameter of type `string` is declared `indexed`, and how does that affect UI rendering?
+> **Model Answer**: Under the Ethereum ABI specification, dynamic-length types (`string`, `bytes`, arrays) marked `indexed` cannot fit in a raw 32-byte topic slot, so the EVM logs `keccak256(bytes(value))` instead of the text. Ethers v6 wraps that topic in an `Indexed` object (`{ _isIndexed: true, hash }`). If JavaScript interpolates that property directly into text without reading plaintext from contract storage (`getProduct` / `verifyProduct`), the UI renders `"[object Object]"`.

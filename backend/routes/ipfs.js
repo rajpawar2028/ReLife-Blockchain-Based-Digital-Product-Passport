@@ -147,123 +147,251 @@ function detectFileSignature(buffer) {
 }
 
 /**
+ * Sanitizes text input cleanly by trimming whitespace and removing angle brackets.
+ */
+function sanitizeText(val, maxLen = 500) {
+  if (typeof val !== "string") return "";
+  return val.replace(/[<>]/g, "").trim().slice(0, maxLen);
+}
+
+/**
+ * Normalizes billOfMaterials / materials into a clean array of trimmed strings.
+ */
+function normalizeMaterialsList(rawMaterials) {
+  if (Array.isArray(rawMaterials)) {
+    return rawMaterials
+      .map((item) => sanitizeText(String(item || ""), 120))
+      .filter(Boolean)
+      .slice(0, 50);
+  }
+  if (typeof rawMaterials === "string") {
+    return rawMaterials
+      .split(",")
+      .map((item) => sanitizeText(item, 120))
+      .filter(Boolean)
+      .slice(0, 50);
+  }
+  return [];
+}
+
+/**
+ * Validates and builds the canonical DPP metadata JSON object.
+ * Supports both canonical field names (carbonFootprint, manufacturingCountry, billOfMaterials)
+ * and legacy field names (carbonFootprintKg, originCountry, materials).
+ * @param {Object} body - Incoming request JSON body.
+ * @param {Object} [options] - Validation options ({ requireDescription: true }).
+ * @returns {{ errors: string[], metadata: Object|null }}
+ */
+function validateAndBuildPassportMetadata(body, options = {}) {
+  const { requireDescription = true } = options;
+  const payload = body && typeof body === "object" ? body : {};
+
+  const {
+    name,
+    description,
+    brand,
+    model,
+    serialNumber,
+    category,
+    materials,
+    billOfMaterials,
+    carbonFootprintKg,
+    carbonFootprint,
+    originCountry,
+    manufacturingCountry,
+    recyclabilityScore,
+    imageUri,
+    image,
+    documentCid,
+    additionalAttributes,
+    warrantyMonths,
+    warrantyCoverage,
+    warrantyUnit,
+    warranty,
+    walletAddress,
+    manufacturerAddress,
+    ownerAddress,
+  } = payload;
+
+  const errors = [];
+
+  // 1. Mandatory text fields: type, non-empty, and trimmed length caps
+  if (!name || typeof name !== "string" || name.trim().length === 0) {
+    errors.push("Missing or invalid 'name'");
+  } else if (name.trim().length > 100) {
+    errors.push("Field 'name' exceeds maximum length of 100 characters");
+  }
+
+  if (requireDescription) {
+    if (!description || typeof description !== "string" || description.trim().length === 0) {
+      errors.push("Missing or invalid 'description'");
+    } else if (description.trim().length > 2000) {
+      errors.push("Field 'description' exceeds maximum length of 2000 characters");
+    }
+  } else if (description !== undefined && description !== null) {
+    if (typeof description !== "string") {
+      errors.push("Invalid 'description': must be a string");
+    } else if (description.trim().length > 2000) {
+      errors.push("Field 'description' exceeds maximum length of 2000 characters");
+    }
+  }
+
+  if (!brand || typeof brand !== "string" || brand.trim().length === 0) {
+    errors.push("Missing or invalid 'brand'");
+  } else if (brand.trim().length > 100) {
+    errors.push("Field 'brand' exceeds maximum length of 100 characters");
+  }
+
+  if (!serialNumber || typeof serialNumber !== "string" || serialNumber.trim().length === 0) {
+    errors.push("Missing or invalid 'serialNumber'");
+  } else if (serialNumber.trim().length > 100) {
+    errors.push("Field 'serialNumber' exceeds maximum length of 100 characters");
+  }
+
+  // 2. Optional model & country length bounds
+  if (model !== undefined && model !== null) {
+    if (typeof model !== "string") {
+      errors.push("Invalid 'model': must be a string");
+    } else if (model.trim().length > 100) {
+      errors.push("Field 'model' exceeds maximum length of 100 characters");
+    }
+  }
+
+  const rawCountry = manufacturingCountry !== undefined && manufacturingCountry !== null ? manufacturingCountry : originCountry;
+  if (rawCountry !== undefined && rawCountry !== null) {
+    if (typeof rawCountry !== "string") {
+      errors.push("Invalid 'originCountry': must be a string");
+    } else if (rawCountry.trim().length > 100) {
+      errors.push("Field 'originCountry' exceeds maximum length of 100 characters");
+    }
+  }
+
+  // 3. Category Whitelist Validation
+  if (category !== undefined && category !== null && category !== "") {
+    if (typeof category !== "string" || !ALLOWED_CATEGORIES.includes(category.trim())) {
+      errors.push(`Invalid 'category': must be one of [${ALLOWED_CATEGORIES.join(", ")}]`);
+    }
+  }
+
+  // 4. Numeric Range Validation (carbonFootprint / carbonFootprintKg, recyclabilityScore)
+  const rawCarbon = carbonFootprint !== undefined && carbonFootprint !== null && carbonFootprint !== ""
+    ? carbonFootprint
+    : carbonFootprintKg;
+  let parsedCarbon = null;
+  if (rawCarbon !== undefined && rawCarbon !== null && rawCarbon !== "") {
+    parsedCarbon = Number(rawCarbon);
+    if (isNaN(parsedCarbon) || !isFinite(parsedCarbon) || parsedCarbon < 0 || parsedCarbon > 1000000) {
+      errors.push("Invalid 'carbonFootprintKg': must be a number between 0 and 1,000,000");
+    }
+  }
+
+  let parsedScore = null;
+  if (recyclabilityScore !== undefined && recyclabilityScore !== null && recyclabilityScore !== "") {
+    parsedScore = Number(recyclabilityScore);
+    if (isNaN(parsedScore) || !isFinite(parsedScore) || parsedScore < 0 || parsedScore > 100) {
+      errors.push("Invalid 'recyclabilityScore': must be a number between 0 and 100");
+    }
+  }
+
+  // 5. Ethereum Address Format Validation (if any wallet address is supplied)
+  const checkAddressField = (addr, fieldName) => {
+    if (addr !== undefined && addr !== null && addr !== "") {
+      if (typeof addr !== "string" || !ethers.isAddress(addr.trim())) {
+        errors.push(`Invalid '${fieldName}': must be a valid 42-character Ethereum address (0x...)`);
+      }
+    }
+  };
+  checkAddressField(walletAddress, "walletAddress");
+  checkAddressField(manufacturerAddress, "manufacturerAddress");
+  checkAddressField(ownerAddress, "ownerAddress");
+
+  // 6. Warranty Validation
+  const rawWMonths = warrantyMonths !== undefined && warrantyMonths !== null && warrantyMonths !== ""
+    ? warrantyMonths
+    : warranty?.periodMonths;
+  if (rawWMonths !== undefined && rawWMonths !== null && rawWMonths !== "") {
+    const parsedMonths = Number(rawWMonths);
+    if (isNaN(parsedMonths) || !Number.isInteger(parsedMonths) || parsedMonths < 0 || parsedMonths > 120) {
+      errors.push("Invalid 'warrantyMonths': must be an integer between 0 and 120");
+    }
+  }
+
+  const rawWCoverage = warrantyCoverage !== undefined && warrantyCoverage !== null
+    ? warrantyCoverage
+    : warranty?.coverage;
+  if (rawWCoverage !== undefined && rawWCoverage !== null) {
+    if (typeof rawWCoverage !== "string" || rawWCoverage.length > 500) {
+      errors.push("Invalid 'warrantyCoverage': must be a string up to 500 characters");
+    }
+  }
+
+  if (errors.length > 0) {
+    return { errors, metadata: null };
+  }
+
+  const normalizedMaterials = normalizeMaterialsList(
+    billOfMaterials !== undefined ? billOfMaterials : materials
+  );
+  const cleanCountry = sanitizeText(rawCountry || "", 100);
+  const resolvedCountry = cleanCountry && cleanCountry !== "Not Specified" ? cleanCountry : "";
+  const resolvedWMonths = Number(rawWMonths) || 0;
+  const resolvedWCoverage = sanitizeText(
+    rawWCoverage || (resolvedWMonths > 0 ? "Standard Manufacturer Warranty" : "No Warranty"),
+    500
+  );
+  const resolvedWUnit = sanitizeText(warrantyUnit || warranty?.unit || "months", 20) || "months";
+  const resolvedImageUri = sanitizeText(imageUri || image || documentCid || "", 300);
+
+  const passportMetadata = {
+    standard: "ReLife-DPP-v1.0",
+    name: sanitizeText(name, 100),
+    description: sanitizeText(description || "", 2000),
+    brand: sanitizeText(brand, 100),
+    model: sanitizeText(model || "", 100),
+    serialNumber: sanitizeText(serialNumber, 100),
+    category: sanitizeText(category || "", 100) || "General Electronics",
+    carbonFootprint: parsedCarbon,
+    carbonFootprintKg: parsedCarbon !== null ? parsedCarbon : 0,
+    recyclabilityScore: parsedScore,
+    manufacturingCountry: resolvedCountry,
+    originCountry: resolvedCountry || "Not Specified",
+    billOfMaterials: normalizedMaterials,
+    materials: normalizedMaterials,
+    sustainability: {
+      carbonFootprint: parsedCarbon,
+      carbonFootprintKg: parsedCarbon !== null ? parsedCarbon : 0,
+      manufacturingCountry: resolvedCountry,
+      originCountry: resolvedCountry || "Not Specified",
+      recyclabilityScore: parsedScore !== null ? parsedScore : 0,
+    },
+    image: resolvedImageUri,
+    imageUri: resolvedImageUri,
+    warranty: {
+      periodMonths: resolvedWMonths,
+      unit: resolvedWUnit,
+      coverage: resolvedWCoverage,
+    },
+    warrantyMonths: resolvedWMonths,
+    warrantyCoverage: resolvedWCoverage,
+    warrantyUnit: resolvedWUnit,
+    manufacturerAddress: sanitizeText(manufacturerAddress || "", 60),
+    attributes: Array.isArray(additionalAttributes) ? additionalAttributes : [],
+    createdAt: new Date().toISOString(),
+  };
+
+  return { errors: [], metadata: passportMetadata };
+}
+
+/**
  * @route   POST /api/ipfs/upload-metadata
  * @desc    Validates and pins product passport metadata JSON to Pinata IPFS
  * @access  Public (Protected by strict server-side validation & rate limiting)
  */
 router.post("/upload-metadata", async (req, res, next) => {
   try {
-    const {
-      name,
-      description,
-      brand,
-      model,
-      serialNumber,
-      category,
-      materials,
-      carbonFootprintKg,
-      originCountry,
-      recyclabilityScore,
-      imageUri,
-      additionalAttributes,
-      warrantyMonths,
-      warrantyCoverage,
-      warrantyUnit,
-      walletAddress,
-      manufacturerAddress,
-      ownerAddress,
-    } = req.body;
-
-    const errors = [];
-
-    // 1. Mandatory text fields: type, non-empty, and trimmed length caps
-    if (!name || typeof name !== "string" || name.trim().length === 0) {
-      errors.push("Missing or invalid 'name'");
-    } else if (name.trim().length > 100) {
-      errors.push("Field 'name' exceeds maximum length of 100 characters");
-    }
-
-    if (!description || typeof description !== "string" || description.trim().length === 0) {
-      errors.push("Missing or invalid 'description'");
-    } else if (description.trim().length > 2000) {
-      errors.push("Field 'description' exceeds maximum length of 2000 characters");
-    }
-
-    if (!brand || typeof brand !== "string" || brand.trim().length === 0) {
-      errors.push("Missing or invalid 'brand'");
-    } else if (brand.trim().length > 100) {
-      errors.push("Field 'brand' exceeds maximum length of 100 characters");
-    }
-
-    if (!serialNumber || typeof serialNumber !== "string" || serialNumber.trim().length === 0) {
-      errors.push("Missing or invalid 'serialNumber'");
-    } else if (serialNumber.trim().length > 100) {
-      errors.push("Field 'serialNumber' exceeds maximum length of 100 characters");
-    }
-
-    // 2. Optional model & originCountry length bounds
-    if (model !== undefined && model !== null) {
-      if (typeof model !== "string") {
-        errors.push("Invalid 'model': must be a string");
-      } else if (model.trim().length > 100) {
-        errors.push("Field 'model' exceeds maximum length of 100 characters");
-      }
-    }
-
-    if (originCountry !== undefined && originCountry !== null) {
-      if (typeof originCountry !== "string") {
-        errors.push("Invalid 'originCountry': must be a string");
-      } else if (originCountry.trim().length > 100) {
-        errors.push("Field 'originCountry' exceeds maximum length of 100 characters");
-      }
-    }
-
-    // 3. Category Whitelist Validation
-    if (category !== undefined && category !== null && category !== "") {
-      if (typeof category !== "string" || !ALLOWED_CATEGORIES.includes(category.trim())) {
-        errors.push(`Invalid 'category': must be one of [${ALLOWED_CATEGORIES.join(", ")}]`);
-      }
-    }
-
-    // 4. Numeric Range Validation
-    if (carbonFootprintKg !== undefined && carbonFootprintKg !== null && carbonFootprintKg !== "") {
-      const parsedCarbon = Number(carbonFootprintKg);
-      if (isNaN(parsedCarbon) || parsedCarbon < 0 || parsedCarbon > 1000000) {
-        errors.push("Invalid 'carbonFootprintKg': must be a number between 0 and 1,000,000");
-      }
-    }
-
-    if (recyclabilityScore !== undefined && recyclabilityScore !== null && recyclabilityScore !== "") {
-      const parsedScore = Number(recyclabilityScore);
-      if (isNaN(parsedScore) || parsedScore < 0 || parsedScore > 100) {
-        errors.push("Invalid 'recyclabilityScore': must be a number between 0 and 100");
-      }
-    }
-
-    // 5. Ethereum Address Format Validation (if any wallet address is supplied)
-    const checkAddressField = (addr, fieldName) => {
-      if (addr !== undefined && addr !== null && addr !== "") {
-        if (typeof addr !== "string" || !ethers.isAddress(addr.trim())) {
-          errors.push(`Invalid '${fieldName}': must be a valid 42-character Ethereum address (0x...)`);
-        }
-      }
-    };
-    checkAddressField(walletAddress, "walletAddress");
-    checkAddressField(manufacturerAddress, "manufacturerAddress");
-    checkAddressField(ownerAddress, "ownerAddress");
-
-    // 6. Warranty Validation
-    if (warrantyMonths !== undefined && warrantyMonths !== null && warrantyMonths !== "") {
-      const parsedMonths = Number(warrantyMonths);
-      if (isNaN(parsedMonths) || !Number.isInteger(parsedMonths) || parsedMonths < 0 || parsedMonths > 120) {
-        errors.push("Invalid 'warrantyMonths': must be an integer between 0 and 120");
-      }
-    }
-    if (warrantyCoverage !== undefined && warrantyCoverage !== null) {
-      if (typeof warrantyCoverage !== "string" || warrantyCoverage.length > 500) {
-        errors.push("Invalid 'warrantyCoverage': must be a string up to 500 characters");
-      }
-    }
+    const { errors, metadata: passportMetadata } = validateAndBuildPassportMetadata(req.body, {
+      requireDescription: true,
+    });
 
     if (errors.length > 0) {
       return res.status(400).json({
@@ -273,36 +401,15 @@ router.post("/upload-metadata", async (req, res, next) => {
       });
     }
 
-    // Standardized Digital Product Passport (DPP) metadata schema
-    const passportMetadata = {
-      standard: "ReLife-DPP-v1.0",
-      name: name.trim(),
-      description: description.trim(),
-      brand: brand.trim(),
-      model: (model || "").trim(),
-      serialNumber: serialNumber.trim(),
-      category: (category ? category.trim() : "General Electronics"),
-      materials: Array.isArray(materials) ? materials : (materials ? [materials] : []),
-      sustainability: {
-        carbonFootprintKg: Number(carbonFootprintKg) || 0,
-        originCountry: (originCountry || "Not Specified").trim(),
-        recyclabilityScore: Number(recyclabilityScore) || 0,
-      },
-      image: imageUri || "",
-      warranty: {
-        periodMonths: Number(warrantyMonths) || 0,
-        coverage: (warrantyCoverage || (Number(warrantyMonths) > 0 ? "Standard Manufacturer Warranty" : "No Warranty")).trim(),
-      },
-      attributes: additionalAttributes || [],
-      createdAt: new Date().toISOString(),
-    };
+    const serialClean = passportMetadata.serialNumber;
+    const nameClean = passportMetadata.name;
 
     // Upload to Pinata IPFS with explicit error handling and 502 status
     let pinResult;
     try {
       pinResult = await pinataService.pinJSONToIPFS(
         passportMetadata,
-        `DPP-${serialNumber.trim()}-${name.trim()}`
+        `DPP-${serialClean}-${nameClean}`
       );
     } catch (pinErr) {
       return res.status(pinErr.statusCode || 502).json({
@@ -312,12 +419,20 @@ router.post("/upload-metadata", async (req, res, next) => {
       });
     }
 
+    if (!pinResult || !pinResult.cid) {
+      return res.status(502).json({
+        success: false,
+        error: "Pinata IPFS upload failed: CID was not confirmed",
+      });
+    }
+
     return res.status(200).json({
       success: true,
       message: "Product metadata successfully pinned to IPFS",
       cid: pinResult.cid,
       ipfsUri: pinResult.ipfsUri,
       gatewayUrl: pinResult.gatewayUrl,
+      pinned: pinResult.pinned !== false,
       isMock: pinResult.isMock,
       timestamp: pinResult.timestamp,
       metadata: passportMetadata,
@@ -421,3 +536,4 @@ router.post("/upload-file", (req, res, next) => {
 module.exports = router;
 module.exports.ALLOWED_CATEGORIES = ALLOWED_CATEGORIES;
 module.exports.detectFileSignature = detectFileSignature;
+module.exports.validateAndBuildPassportMetadata = validateAndBuildPassportMetadata;

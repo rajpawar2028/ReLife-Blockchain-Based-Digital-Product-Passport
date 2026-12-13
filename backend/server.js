@@ -217,15 +217,35 @@ app.get("/health", (req, res) => {
 // Upload product metadata JSON to IPFS (per project specification: returns { cid: "ipfs://<CID>" })
 app.post("/api/upload", uploadLimiter, async (req, res) => {
   try {
-    const metadata = req.body;
-    if (!metadata || (typeof metadata === "object" && Object.keys(metadata).length === 0)) {
+    const rawBody = req.body;
+    if (!rawBody || (typeof rawBody === "object" && Object.keys(rawBody).length === 0)) {
       return res.status(400).json({ success: false, error: "Missing metadata JSON payload in request body" });
     }
 
-    const customName = metadata.name ? `DPP-${metadata.serialNumber || Date.now()}-${metadata.name}` : "ReLife-Product-Passport";
-    const pinResult = await pinataService.pinJSONToIPFS(metadata, customName);
+    const { errors, metadata: normalizedMetadata } = ipfsRouter.validateAndBuildPassportMetadata(rawBody, {
+      requireDescription: false,
+    });
+    if (errors.length > 0) {
+      return res.status(400).json({
+        success: false,
+        error: "Validation failed",
+        details: errors,
+      });
+    }
 
-    const formattedCid = pinResult.ipfsUri || (pinResult.cid ? `ipfs://${pinResult.cid}` : "");
+    const customName = normalizedMetadata.name
+      ? `DPP-${normalizedMetadata.serialNumber || Date.now()}-${normalizedMetadata.name}`
+      : "ReLife-Product-Passport";
+    const pinResult = await pinataService.pinJSONToIPFS(normalizedMetadata, customName);
+
+    if (!pinResult || !pinResult.cid) {
+      return res.status(502).json({
+        success: false,
+        error: "Failed to upload metadata to IPFS: CID was not confirmed",
+      });
+    }
+
+    const formattedCid = pinResult.ipfsUri || `ipfs://${pinResult.cid}`;
 
     return res.status(200).json({
       success: true,
@@ -233,8 +253,10 @@ app.post("/api/upload", uploadLimiter, async (req, res) => {
       cid: formattedCid,
       ipfsUri: formattedCid,
       gatewayUrl: pinResult.gatewayUrl,
+      pinned: pinResult.pinned !== false,
       isMock: pinResult.isMock,
       timestamp: pinResult.timestamp,
+      metadata: normalizedMetadata,
     });
   } catch (err) {
     console.error("[Backend /api/upload Error]:", err);

@@ -347,6 +347,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       // 2. Upload structured DPP metadata JSON to IPFS
       showStatus("info", "Step 2/3: Pinning product passport JSON metadata to IPFS...");
+      const parsedCarbonInput = String(carbonFootprintKg || "").trim() !== "" ? Number(carbonFootprintKg) : null;
+      const parsedScoreInput = String(recyclabilityScore || "").trim() !== "" ? Number(recyclabilityScore) : null;
+      const bomList = materials ? materials.split(",").map((m) => m.trim()).filter(Boolean) : [];
+      const cleanMonths = Math.max(0, Math.min(120, parseInt(warrantyMonths, 10) || 0));
+      const cleanCoverage = warrantyCoverage || (Number(warrantyMonths) > 0 ? "Standard Manufacturer Warranty" : "No Warranty");
+
       const metadataPayload = {
         name,
         description,
@@ -354,13 +360,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         model: model || "",
         serialNumber,
         category: category || "Electronics & Smartphones",
-        materials: materials ? materials.split(",").map((m) => m.trim()).filter(Boolean) : [],
-        carbonFootprintKg: Number(carbonFootprintKg) || 0,
+        billOfMaterials: bomList,
+        materials: bomList,
+        carbonFootprint: parsedCarbonInput,
+        carbonFootprintKg: parsedCarbonInput !== null ? parsedCarbonInput : 0,
+        manufacturingCountry: originCountry || "",
         originCountry: originCountry || "Not Specified",
-        recyclabilityScore: Number(recyclabilityScore) || 0,
+        recyclabilityScore: parsedScoreInput,
         imageUri: imageUri || "",
-        warrantyMonths: Math.max(0, Math.min(120, parseInt(warrantyMonths, 10) || 0)),
-        warrantyCoverage: warrantyCoverage || (Number(warrantyMonths) > 0 ? "Standard Manufacturer Warranty" : "No Warranty"),
+        warranty: {
+          periodMonths: cleanMonths,
+          unit: unitVal || "months",
+          coverage: cleanCoverage,
+        },
+        warrantyMonths: cleanMonths,
+        warrantyCoverage: cleanCoverage,
         warrantyUnit: unitVal || "months",
         manufacturerAddress: userAccount || "",
       };
@@ -516,7 +530,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                <button type="button" id="btnDlQr_${qrContainerId}" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
                  &#x1F4BE; Download QR Code (PNG)
                </button>
-               <a href="${passportUrl}" target="_blank" class="btn btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+               <a href="${passportUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
                  View Passport &rarr;
                </a>
              </div>
@@ -717,6 +731,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         viewLink.style.padding = "0.25rem 0.6rem";
         viewLink.style.fontSize = "0.8rem";
         viewLink.target = "_blank";
+        viewLink.rel = "noopener noreferrer";
         viewLink.textContent = "View Passport";
         tdAction.appendChild(viewLink);
 

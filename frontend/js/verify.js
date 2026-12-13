@@ -26,6 +26,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   const qrcodeContainer = document.getElementById("qrcodeContainer");
   const btnDownloadQr = document.getElementById("btnDownloadQr");
   const repairRecordsList = document.getElementById("repairRecordsList");
+  const verifyCarbon = document.getElementById("verifyCarbon");
+  const verifyRecyclability = document.getElementById("verifyRecyclability");
+  const verifyOrigin = document.getElementById("verifyOrigin");
+  const verifyMaterials = document.getElementById("verifyMaterials");
 
   let qrInstance = null;
   let currentProductId = null;
@@ -126,25 +130,50 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       currentProductId = productId;
 
-      // Populate UI
-      passportIdBadge.innerText = `Product #${productId}`;
-      passportProductName.innerText = product.modelName || product.productName || "Verified Product";
-      resSerialNumber.innerText = product.serialNumber;
-      resBrandModel.innerText = `${product.brand || "ReLife"} ${product.modelName || ""}`.trim();
-      resManufacturer.innerText = product.manufacturer;
-      resCurrentOwner.innerText = product.currentOwner;
+      // Populate UI safely via toSafeString + textContent
+      const safeStr = typeof window.toSafeString === "function" ? window.toSafeString : (v) => String(v || "");
+      const serialText = safeStr(product.serialNumber);
+      const modelText = safeStr(product.modelName || product.productName) || "Verified Product";
+      const brandText = safeStr(product.brand) || "ReLife";
+      const mfgText = safeStr(product.manufacturer);
+      const ownerText = safeStr(product.currentOwner);
+      const ipfs = safeStr(product.metadataURI);
 
-      const ipfs = product.metadataURI || "";
-      resIpfsUri.innerText = ipfs || "No off-chain metadata attached";
-      if (ipfs.startsWith("ipfs://")) {
-        const cid = ipfs.replace("ipfs://", "");
-        btnIpfsGateway.href = `https://gateway.pinata.cloud/ipfs/${cid}`;
+      passportIdBadge.textContent = `Product #${productId}`;
+      passportProductName.textContent = modelText;
+      resSerialNumber.textContent = serialText || "Not provided";
+      resBrandModel.textContent = `${brandText} ${modelText}`.trim();
+      resManufacturer.textContent = mfgText;
+      resCurrentOwner.textContent = ownerText;
+
+      resIpfsUri.textContent = ipfs || "No off-chain metadata attached";
+      const httpGatewayUrl = typeof window.ipfsToHttp === "function"
+        ? window.ipfsToHttp(ipfs)
+        : (ipfs.startsWith("ipfs://") ? `https://azure-obedient-capybara-150.mypinata.cloud/ipfs/${ipfs.replace("ipfs://", "")}` : "");
+      if (httpGatewayUrl) {
+        btnIpfsGateway.href = httpGatewayUrl;
+        btnIpfsGateway.target = "_blank";
+        btnIpfsGateway.rel = "noopener noreferrer";
         btnIpfsGateway.style.display = "inline-flex";
       } else {
         btnIpfsGateway.style.display = "none";
       }
 
       btnEtherscanTx.href = `https://sepolia.etherscan.io/address/${window.RELIFE_CONFIG.address}`;
+
+      // Fetch and render IPFS metadata cards via shared helper
+      if (window.ReLifeIPFS && typeof window.ReLifeIPFS.renderIpfsMetadataCards === "function") {
+        window.ReLifeIPFS.renderIpfsMetadataCards(
+          {
+            carbonEl: verifyCarbon,
+            recyclabilityEl: verifyRecyclability,
+            originEl: verifyOrigin,
+            materialsEl: verifyMaterials,
+          },
+          ipfs,
+          { timeoutMs: 8000 }
+        );
+      }
 
       // Status Badge
       if (product.isRecycled) {
@@ -170,21 +199,37 @@ document.addEventListener("DOMContentLoaded", async () => {
         correctLevel: QRCode.CorrectLevel.H,
       });
 
-      // Load Repair & Custody Records
+      // Load Repair & Custody Records safely using DOM APIs + textContent
       try {
         const repairs = await contract.getRepairs(pId).catch(() => []);
-        if (repairs.length === 0) {
-          repairRecordsList.innerHTML = "<em>No repairs logged. Product is in pristine factory condition.</em>";
+        repairRecordsList.textContent = "";
+        if (!repairs || repairs.length === 0) {
+          const em = document.createElement("em");
+          em.textContent = "No repairs logged. Product is in pristine factory condition.";
+          repairRecordsList.appendChild(em);
         } else {
-          repairRecordsList.innerHTML = repairs.map((r, i) => `
-            <div style="padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);">
-              <strong>Repair #${i + 1}: ${r.repairType || "Maintenance"}</strong><br>
-              <span style="font-size:0.8rem; color: var(--text-muted);">${r.description || ""} (Logged by: ${r.repairCenter ? r.repairCenter.slice(0, 6) + '...' + r.repairCenter.slice(-4) : 'Center'})</span>
-            </div>
-          `).join("");
+          const safeStr2 = typeof window.toSafeString === "function" ? window.toSafeString : (v) => String(v || "");
+          repairs.forEach((r, i) => {
+            const rowDiv = document.createElement("div");
+            rowDiv.style.cssText = "padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);";
+
+            const strong = document.createElement("strong");
+            strong.textContent = `Repair #${i + 1}: ${safeStr2(r.repairType) || "Maintenance"}`;
+            rowDiv.appendChild(strong);
+            rowDiv.appendChild(document.createElement("br"));
+
+            const centerAddr = safeStr2(r.repairCenter);
+            const centerShort = centerAddr ? `${centerAddr.slice(0, 6)}...${centerAddr.slice(-4)}` : "Center";
+            const metaSpan = document.createElement("span");
+            metaSpan.style.cssText = "font-size:0.8rem; color: var(--text-muted);";
+            metaSpan.textContent = `${safeStr2(r.description)} (Logged by: ${centerShort})`;
+            rowDiv.appendChild(metaSpan);
+
+            repairRecordsList.appendChild(rowDiv);
+          });
         }
       } catch (e) {
-        repairRecordsList.innerHTML = "<em>Maintenance history recorded on-chain.</em>";
+        repairRecordsList.textContent = "Maintenance history recorded on-chain.";
       }
 
       skeleton.style.display = "none";

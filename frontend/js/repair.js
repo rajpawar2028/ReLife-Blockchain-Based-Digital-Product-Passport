@@ -238,12 +238,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     activeProductIsRecycled = Boolean(product.isRecycled || statusNum === 3);
 
     if (productPreviewBox) {
+      const safeStr = typeof window.toSafeString === "function" ? window.toSafeString : (v) => String(v || "");
       productPreviewBox.style.display = "block";
-      if (previewModel) previewModel.textContent = product.modelName || "N/A";
-      if (previewBrand) previewBrand.textContent = product.brand || "N/A";
-      if (previewSerial) previewSerial.textContent = product.serialNumber || inputVal;
+      if (previewModel) previewModel.textContent = safeStr(product.modelName) || "N/A";
+      if (previewBrand) previewBrand.textContent = safeStr(product.brand) || "N/A";
+      if (previewSerial) previewSerial.textContent = safeStr(product.serialNumber) || inputVal;
       if (previewOwner) {
-        const ownerAddr = product.currentOwner || "0x0000000000000000000000000000000000000000";
+        const ownerAddr = safeStr(product.currentOwner) || "0x0000000000000000000000000000000000000000";
         previewOwner.textContent = `${ownerAddr.slice(0, 8)}...${ownerAddr.slice(-6)}`;
       }
 
@@ -368,10 +369,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         // Cell 8: Proof
         const tdProof = document.createElement("td");
-        if (serviceUri && serviceUri.startsWith("ipfs://")) {
-          const cid = serviceUri.replace("ipfs://", "");
+        const proofUrl = typeof window.ipfsToHttp === "function"
+          ? window.ipfsToHttp(serviceUri)
+          : (serviceUri && serviceUri.startsWith("ipfs://") ? `https://azure-obedient-capybara-150.mypinata.cloud/ipfs/${serviceUri.replace("ipfs://", "")}` : "");
+        if (proofUrl) {
           const link = document.createElement("a");
-          link.href = `https://gateway.pinata.cloud/ipfs/${cid}`;
+          link.href = proofUrl;
           link.target = "_blank";
           link.rel = "noopener noreferrer";
           link.className = "btn btn-secondary";

@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/theme.css?v=1796950000000">
+  <link rel="stylesheet" href="css/theme.css?v=1797050000000">
   <style>
     .gd-code-block {
       background: rgba(15, 23, 42, 0.78);
@@ -167,6 +167,33 @@
                 </div>
               </div>
 
+              <!-- Environmental & Circularity Footprint (IPFS Metadata) -->
+              <div class="gd-section-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <h3 style="margin: 0; font-size: inherit; letter-spacing: inherit;">Environmental &amp; Circularity Footprint</h3>
+              </div>
+              <div class="gd-form-grid-2" style="margin-bottom: 1.5rem;">
+                <div style="background: rgba(15, 23, 42, 0.55); padding: 1rem; border-radius: 20px; border: 1px solid var(--gd-border);">
+                  <div style="font-size: 10px; font-weight: 700; color: var(--gd-muted); text-transform: uppercase; letter-spacing: 0.18em;">Carbon Footprint</div>
+                  <div id="verifyCarbon" style="font-weight: 700; color: var(--gd-text); font-family: var(--gd-font-mono); font-size: 0.95rem; margin-top: 0.25rem;">&mdash;</div>
+                </div>
+
+                <div style="background: rgba(15, 23, 42, 0.55); padding: 1rem; border-radius: 20px; border: 1px solid var(--gd-border);">
+                  <div style="font-size: 10px; font-weight: 700; color: var(--gd-muted); text-transform: uppercase; letter-spacing: 0.18em;">Recyclability Score</div>
+                  <div id="verifyRecyclability" style="font-weight: 700; color: var(--gd-text); font-family: var(--gd-font-mono); font-size: 0.95rem; margin-top: 0.25rem;">&mdash;</div>
+                </div>
+
+                <div style="background: rgba(15, 23, 42, 0.55); padding: 1rem; border-radius: 20px; border: 1px solid var(--gd-border);">
+                  <div style="font-size: 10px; font-weight: 700; color: var(--gd-muted); text-transform: uppercase; letter-spacing: 0.18em;">Country of Origin</div>
+                  <div id="verifyOrigin" style="font-weight: 600; color: var(--gd-text); font-size: 0.95rem; margin-top: 0.25rem;">&mdash;</div>
+                </div>
+
+                <div style="background: rgba(15, 23, 42, 0.55); padding: 1rem; border-radius: 20px; border: 1px solid var(--gd-border);">
+                  <div style="font-size: 10px; font-weight: 700; color: var(--gd-muted); text-transform: uppercase; letter-spacing: 0.18em;">Bill of Materials</div>
+                  <div id="verifyMaterials" style="font-weight: 600; color: var(--gd-text); font-size: 0.9rem; margin-top: 0.35rem;">&mdash;</div>
+                </div>
+              </div>
+
               <!-- IPFS Decentralized Metadata Section -->
               <div class="gd-code-block" style="margin-bottom: 1.5rem;">
                 <div class="gd-code-bar">
@@ -239,11 +266,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.5/ethers.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- Global Config -->
-  <script src="js/config.js?v=1796803700000"></script>
+  <script src="js/config.js?v=1797050000000"></script>
   <!-- Contract Configuration -->
   <script src="contract-data.js?v=1796803700000"></script>
   <!-- Public Verification Page Logic -->
-  <script src="js/verify.js?v=1796803700000"></script>
+  <script src="js/verify.js?v=1797050000000"></script>
   <!-- Glass Dashboard UI Shell -->
   <script src="js/ui-shell.js?v=1796950000000"></script>
 </body>

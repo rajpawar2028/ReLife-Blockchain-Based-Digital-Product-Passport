@@ -83,6 +83,9 @@
     - Verified bytecode confirmed on-chain (28,188 bytes deployed, `getCode != "0x"`, deployment block `12300951`).
     - Synchronized single canonical configuration in `frontend/contract-data.json` (plus `frontend/contract-data.js`, `frontend/js/contract-data.js`, `deployment.sepolia.json`, and `backend/contract-data.json`).
   - **Presentation Resources**: Updated [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md) with an end-to-end 5-minute presentation talk track matching the exact feature sequence.
+  - **Glass Dashboard UI & IPFS Metadata Hydration Fixes**:
+    - Re-skinned all 9 portals (`index`, `dashboard`, `manufacturer`, `repair`, `owner`, `recycler`, `product`, `verify`, `admin`) to the dark Glass Dashboard system without changing contract/business logic or selectors.
+    - Diagnosed and fixed placeholder IPFS metadata cards (`"Available via IPFS"`, `"Verified in Passport"`, `"Auditable via IPFS URI"`) and timeline `"Serial: [object Object]"` by standardizing backend validation/schema across `POST /api/upload` and `POST /api/ipfs/upload-metadata`, verifying Pinata CIDs before returning, adding a shared `ipfsToHttp` + multi-gateway (`azure-obedient-capybara-150.mypinata.cloud`, `ipfs.io`, `gateway.pinata.cloud`, `8s` timeout) metadata loader using safe `textContent` across `product.js`, `verify.js`, `owner.js`, and `repair.js`, and passing plaintext `serialNumber` + `toSafeString()` to guard against Ethers v6 `Indexed` objects.
 - **What is broken / blockers**: None. 100% of all features, tests, and deployment deliverables are complete.
 - **Next Step**: Project ready for evaluation, viva defense, and live demonstration!
 - **GitHub Repository**: [https://github.com/rajpawar2028/ReLife-Blockchain-Based-Digital-Product-Passport](https://github.com/rajpawar2028/ReLife-Blockchain-Based-Digital-Product-Passport)

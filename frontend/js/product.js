@@ -409,31 +409,43 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
       }
 
-      // Populate core blockchain details
+      // Populate core blockchain details safely (preventing [object Object] coercion)
       const [
         isValid,
-        manufacturer,
-        modelName,
-        brand,
-        serialNumber,
-        currentOwner,
+        manufacturerRaw,
+        modelNameRaw,
+        brandRaw,
+        serialNumberRaw,
+        currentOwnerRaw,
         manufacturingTimestamp,
-        metadataURI,
+        metadataURIRaw,
         isRecycled,
       ] = result;
 
-      viewProdId.innerText = `#${pId.toString()}`;
-      viewProdTitle.innerText = `${brand} ${modelName}`;
-      viewProdBrand.innerText = `${brand} — Serial: ${serialNumber}`;
-      viewProdSerial.innerText = serialNumber;
-      viewProdManufacturer.innerText = manufacturer;
-      viewProdOwner.innerText = currentOwner;
-      viewProdDate.innerText = new Date(Number(manufacturingTimestamp) * 1000).toLocaleString();
+      const safeStr = typeof window.toSafeString === "function" ? window.toSafeString : (v) => String(v || "");
+      const manufacturer = safeStr(manufacturerRaw);
+      const modelName = safeStr(modelNameRaw);
+      const brand = safeStr(brandRaw);
+      const serialNumber = safeStr(serialNumberRaw);
+      const currentOwner = safeStr(currentOwnerRaw);
+      const metadataURI = safeStr(metadataURIRaw);
 
-      // Metadata URI display
-      viewProdIpfs.innerText = metadataURI;
-      const gatewayUrl = metadataURI.replace("ipfs://", "https://gateway.pinata.cloud/ipfs/");
-      viewProdIpfs.href = gatewayUrl;
+      viewProdId.textContent = `#${pId.toString()}`;
+      viewProdTitle.textContent = `${brand} ${modelName}`.trim();
+      viewProdBrand.textContent = `${brand} — Serial: ${serialNumber}`;
+      viewProdSerial.textContent = serialNumber;
+      viewProdManufacturer.textContent = manufacturer;
+      viewProdOwner.textContent = currentOwner;
+      viewProdDate.textContent = new Date(Number(manufacturingTimestamp) * 1000).toLocaleString();
+
+      // Metadata URI display (converted cleanly to Pinata HTTPS gateway)
+      viewProdIpfs.textContent = metadataURI || "Not provided";
+      const gatewayUrl = typeof window.ipfsToHttp === "function"
+        ? window.ipfsToHttp(metadataURI)
+        : metadataURI.replace("ipfs://", "https://gateway.pinata.cloud/ipfs/");
+      viewProdIpfs.href = gatewayUrl || "#";
+      viewProdIpfs.target = "_blank";
+      viewProdIpfs.rel = "noopener noreferrer";
 
       // Recycled status badge
       if (isRecycled) {
@@ -445,11 +457,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       // Render Dynamic QR Code linking directly to this passport
       renderPassportQR(pId.toString());
 
-      // Fetch IPFS Metadata for sustainability metrics
+      // Fetch IPFS Metadata for environmental & circularity cards
       await loadIpfsMetadata(metadataURI);
 
-      // Fetch Verifiable Repair History
-      await loadRepairHistory(contract, pId);
+      // Fetch Verifiable Repair History (pass plaintext serialNumber so indexed event topic isn't printed as [object Object])
+      await loadRepairHistory(contract, pId, serialNumber);
 
       // Fetch Verifiable Warranty Status
       await loadWarrantyStatus(contract, pId);
@@ -506,51 +518,37 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   /**
-   * Loads off-chain metadata from IPFS
+   * Loads off-chain metadata from IPFS using shared gateway fallback helper & textContent
    */
   async function loadIpfsMetadata(metadataURI) {
-    // Reset fields
-    viewProdCarbon.innerText = "Loading...";
-    viewProdRecyclability.innerText = "Loading...";
-    viewProdOrigin.innerText = "Loading...";
-    viewProdMaterials.innerText = "Loading...";
-
-    if (!metadataURI) return;
-
-    try {
-      const url = metadataURI.replace("ipfs://", "https://gateway.pinata.cloud/ipfs/");
-      const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
-
-      if (response.ok) {
-        const data = await response.json();
-        viewProdCarbon.innerText = data.sustainability?.carbonFootprintKg
-          ? `${data.sustainability.carbonFootprintKg} kg CO₂e`
-          : "N/A";
-        viewProdRecyclability.innerText = data.sustainability?.recyclabilityScore
-          ? `${data.sustainability.recyclabilityScore}%`
-          : "N/A";
-        viewProdOrigin.innerText = data.sustainability?.originCountry || "Not Specified";
-        viewProdMaterials.innerText = Array.isArray(data.materials)
-          ? data.materials.join(", ")
-          : (data.materials || "Standard materials");
-      } else {
-        throw new Error("IPFS Gateway timeout or unavailable");
-      }
-    } catch (e) {
-      console.log("IPFS metadata note:", e.message);
-      viewProdCarbon.innerText = "Available via IPFS";
-      viewProdRecyclability.innerText = "Available via IPFS";
-      viewProdOrigin.innerText = "Verified in Passport";
-      viewProdMaterials.innerText = "Auditable via IPFS URI";
+    if (window.ReLifeIPFS && typeof window.ReLifeIPFS.renderIpfsMetadataCards === "function") {
+      await window.ReLifeIPFS.renderIpfsMetadataCards(
+        {
+          carbonEl: viewProdCarbon,
+          recyclabilityEl: viewProdRecyclability,
+          originEl: viewProdOrigin,
+          materialsEl: viewProdMaterials,
+        },
+        metadataURI,
+        { timeoutMs: 8000 }
+      );
+      return;
     }
+
+    // Minimal fallback if shared helper is unavailable
+    viewProdCarbon.textContent = "Loading...";
+    viewProdRecyclability.textContent = "Loading...";
+    viewProdOrigin.textContent = "Loading...";
+    viewProdMaterials.textContent = "Loading...";
   }
 
   /**
    * Loads full lifecycle history and events from contract, rendering a chronological timeline
    */
-  async function loadRepairHistory(contract, productId) {
+  async function loadRepairHistory(contract, productId, knownSerial = "") {
     if (!repairTimeline || !noRepairsNotice) return;
 
+    const safeStr = typeof window.toSafeString === "function" ? window.toSafeString : (v) => String(v || "");
     const STATUS_NAMES = ["Manufactured", "Sold", "InRepair", "Recycled"];
     const timelineEvents = [];
 
@@ -573,15 +571,19 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (contract.filters?.ProductRegistered) {
           const events = await queryEvents(contract.filters.ProductRegistered(productId));
           events.forEach((ev) => {
+            // Note: ProductRegistered declares serialNumber as `string indexed`, so EVM logs topic hash
+            // and Ethers v6 decodes Indexed object instead of plaintext. Prefer plaintext knownSerial.
+            const rawSerial = ev.args?.serialNumber;
+            const eventSerial = knownSerial || (rawSerial && !rawSerial._isIndexed ? safeStr(rawSerial) : "Verified On-Chain");
             timelineEvents.push({
               blockNumber: Number(ev.blockNumber || 0),
               logIndex: Number(ev.index !== undefined ? ev.index : (ev.transactionIndex || 0)),
               timestamp: Number(ev.args?.timestamp || 0),
               icon: "🏭",
               title: "Product Manufactured & Registered",
-              actor: ev.args?.manufacturer || "",
-              description: `Model: ${ev.args?.modelName || ""} | Brand: ${ev.args?.brand || ""} | Serial: ${ev.args?.serialNumber || ""}`,
-              linkUri: ev.args?.metadataURI || "",
+              actor: safeStr(ev.args?.manufacturer),
+              description: `Model: ${safeStr(ev.args?.modelName)} | Brand: ${safeStr(ev.args?.brand)} | Serial: ${eventSerial}`,
+              linkUri: safeStr(ev.args?.metadataURI),
               linkLabel: "View Passport Metadata (IPFS)",
             });
           });
@@ -732,10 +734,10 @@ document.addEventListener("DOMContentLoaded", async () => {
               logIndex: Number(ev.index !== undefined ? ev.index : (ev.transactionIndex || 0)),
               timestamp: Number(ev.args?.timestamp || 0),
               icon: "🔧",
-              title: `Service Record: ${ev.args?.repairType || "Maintenance"} (#${ev.args?.repairId?.toString() || ""})`,
-              actor: ev.args?.repairCenter || "",
-              description: ev.args?.description || "Maintenance completed.",
-              linkUri: ev.args?.serviceUri || "",
+              title: `Service Record: ${safeStr(ev.args?.repairType) || "Maintenance"} (#${safeStr(ev.args?.repairId)})`,
+              actor: safeStr(ev.args?.repairCenter),
+              description: safeStr(ev.args?.description) || "Maintenance completed.",
+              linkUri: safeStr(ev.args?.serviceUri),
               linkLabel: "View Diagnostic Report (IPFS)",
             });
           });
@@ -755,9 +757,9 @@ document.addEventListener("DOMContentLoaded", async () => {
               timestamp: Number(ev.args?.timestamp || 0),
               icon: "♻️",
               title: "Product Recycled & Decommissioned",
-              actor: ev.args?.recycler || "",
-              description: `Facility: ${ev.args?.recyclingFacility || "Certified Recycler"} | Notes: ${ev.args?.notes || "End-of-life processed"}`,
-              linkUri: ev.args?.certificateUri || "",
+              actor: safeStr(ev.args?.recycler),
+              description: `Facility: ${safeStr(ev.args?.recyclingFacility) || "Certified Recycler"} | Notes: ${safeStr(ev.args?.notes) || "End-of-life processed"}`,
+              linkUri: safeStr(ev.args?.certificateUri),
               linkLabel: "View Destruction Certificate (IPFS)",
             });
           });
@@ -778,10 +780,10 @@ document.addEventListener("DOMContentLoaded", async () => {
               logIndex: 0,
               timestamp: Number(record.timestamp || 0),
               icon: "🔧",
-              title: `Service Record: ${record.repairType || "Maintenance"} (#${record.id?.toString() || ""})`,
-              actor: record.repairCenter || "",
-              description: record.description || "Diagnostics report filed.",
-              linkUri: record.serviceUri || "",
+              title: `Service Record: ${safeStr(record.repairType) || "Maintenance"} (#${safeStr(record.id)})`,
+              actor: safeStr(record.repairCenter),
+              description: safeStr(record.description) || "Diagnostics report filed.",
+              linkUri: safeStr(record.serviceUri),
               linkLabel: "View Diagnostic Report (IPFS)",
             });
           });
@@ -878,13 +880,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       item.appendChild(descRow);
 
       // IPFS Document Link if present
-      if (ev.linkUri && typeof ev.linkUri === "string" && ev.linkUri.trim().length > 0) {
+      if (ev.linkUri && typeof ev.linkUri === "string" && ev.linkUri.trim().length > 0 && ev.linkUri.trim() !== "none") {
         const linkDiv = document.createElement("div");
         linkDiv.style.marginTop = "0.35rem";
 
         const link = document.createElement("a");
-        const gatewayUrl = ev.linkUri.replace("ipfs://", "https://gateway.pinata.cloud/ipfs/");
-        link.href = gatewayUrl;
+        const gatewayUrl = typeof window.ipfsToHttp === "function"
+          ? window.ipfsToHttp(ev.linkUri)
+          : ev.linkUri.replace("ipfs://", "https://gateway.pinata.cloud/ipfs/");
+        link.href = gatewayUrl || ev.linkUri;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.style.color = "var(--secondary)";

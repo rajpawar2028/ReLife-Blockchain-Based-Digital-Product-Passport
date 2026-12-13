@@ -20,7 +20,7 @@ class PinataService {
     this.apiSecret = (process.env.PINATA_API_SECRET || "").trim();
 
     // Defensive gateway URL normalization: ensures valid scheme and /ipfs/ path
-    let rawGateway = (process.env.PINATA_GATEWAY || "https://gateway.pinata.cloud/ipfs/").trim();
+    let rawGateway = (process.env.PINATA_GATEWAY || "https://azure-obedient-capybara-150.mypinata.cloud/ipfs/").trim();
     if (!rawGateway.startsWith("http://") && !rawGateway.startsWith("https://")) {
       rawGateway = "https://" + rawGateway;
     }
@@ -31,11 +31,9 @@ class PinataService {
     }
     this.gateway = rawGateway;
 
-    // Fail-fast environment validation if JWT is configured
-    if (this.jwt && this.jwt !== "your_pinata_jwt_here") {
-      if (!process.env.PINATA_GATEWAY || process.env.PINATA_GATEWAY === "https://gateway.pinata.cloud/ipfs/") {
-        console.warn("[Pinata Warning] PINATA_JWT is configured but custom PINATA_GATEWAY is missing; defaulting to public gateway.");
-      }
+    // Warn cleanly if JWT is configured without an explicit gateway (never log key values)
+    if (this.jwt && this.jwt !== "your_pinata_jwt_here" && !process.env.PINATA_GATEWAY) {
+      console.warn("[Pinata Warning] PINATA_JWT is configured but custom PINATA_GATEWAY is missing; using dedicated default gateway.");
     }
 
     // Local simulation storage for offline development & testing
@@ -124,6 +122,7 @@ class PinataService {
         "https://api.pinata.cloud/pinning/pinJSONToIPFS",
         payload,
         {
+          timeout: 15000,
           headers: {
             "Content-Type": "application/json",
             ...this._getHeaders(),
@@ -131,10 +130,18 @@ class PinataService {
         }
       );
 
-      const cid = response.data.IpfsHash;
+      const cid =
+        response && response.data && typeof response.data.IpfsHash === "string"
+          ? response.data.IpfsHash.trim()
+          : "";
+      if (!cid || response.status < 200 || response.status >= 300) {
+        throw new Error("Pinata did not return a confirmed IpfsHash for metadata JSON.");
+      }
+
       return {
         success: true,
         isMock: false,
+        pinned: true,
         cid: cid,
         ipfsUri: `ipfs://${cid}`,
         gatewayUrl: `${this.gateway}${cid}`,
@@ -198,6 +205,7 @@ class PinataService {
         formData,
         {
           maxBodyLength: "Infinity",
+          timeout: 30000,
           headers: {
             ...formData.getHeaders(),
             ...this._getHeaders(),
@@ -205,10 +213,18 @@ class PinataService {
         }
       );
 
-      const cid = response.data.IpfsHash;
+      const cid =
+        response && response.data && typeof response.data.IpfsHash === "string"
+          ? response.data.IpfsHash.trim()
+          : "";
+      if (!cid || response.status < 200 || response.status >= 300) {
+        throw new Error("Pinata did not return a confirmed IpfsHash for uploaded file.");
+      }
+
       return {
         success: true,
         isMock: false,
+        pinned: true,
         cid: cid,
         ipfsUri: `ipfs://${cid}`,
         gatewayUrl: `${this.gateway}${cid}`,
