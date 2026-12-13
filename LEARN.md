@@ -1719,3 +1719,24 @@ When decoupling a Web3 frontend (hosted on **Vercel** at `https://relife-blockch
 
 #### Q3: What happens in Solidity and Ethers.js when an event parameter of type `string` is declared `indexed`, and how does that affect UI rendering?
 > **Model Answer**: Under the Ethereum ABI specification, dynamic-length types (`string`, `bytes`, arrays) marked `indexed` cannot fit in a raw 32-byte topic slot, so the EVM logs `keccak256(bytes(value))` instead of the text. Ethers v6 wraps that topic in an `Indexed` object (`{ _isIndexed: true, hash }`). If JavaScript interpolates that property directly into text without reading plaintext from contract storage (`getProduct` / `verifyProduct`), the UI renders `"[object Object]"`.
+
+
+---
+
+## Event-Driven Directories, Smart Contract Storage vs Events & `eth_getLogs` Range Limits
+
+### 1. Concepts Explained Simply
+- **Events vs. On-Chain Storage (`mapping` / `array`)**: Storing every partner's organization name, role history, and audit log inside Solidity storage arrays costs expensive `SSTORE` gas on every write and grows contract state permanently. Emitting Solidity events (`ManufacturerRegistered`, `RoleGranted`) is vastly cheaper (`LOG` opcodes) and acts as a verifiable, append-only transaction log indexable off-chain. The trade-off is that smart contracts cannot read past events themselves — only external dApps/backends read them via `eth_getLogs`, and then cross-check current truth (like `hasRole`) with a view call.
+- **`eth_getLogs` Range Limits & Pruned History (`4444`)**: Public Ethereum RPC nodes protect their servers by capping how many blocks a single `eth_getLogs` call can scan (often `2,000`–`10,000` blocks) and pruning older logs on lightweight nodes (`pruned history unavailable`). That is why hardcoding `currentBlock - 10000` stops working days after deployment, whereas batching from `deploymentBlock` in `5,000`-block windows with retries and archive-capable fallback RPCs retrieves complete history reliably without scanning from genesis block `0`.
+- **Merging Onboarding Events with `RoleGranted`**: Onboarding forms emit `*Registered(account, name, sender)` + `RoleGranted`, whereas Direct Role Governance (`grantRole`) emits ONLY `RoleGranted(role, account, sender)`. Querying both, deduplicating by address, and verifying live `hasRole()` ensures every authorized wallet appears accurately with `"Not named"` when no name event exists.
+
+### 2. Three Viva / Interview Questions (Events & `eth_getLogs`)
+
+#### Q1: Why store participant audit trails in Solidity events instead of growing an on-chain array in contract storage, and what is the catch?
+> **Model Answer**: EVM `LOG` opcodes cost a small fraction of the gas required by `SSTORE`, making event logs ideal for searchable historical directories without bloating contract state. The catch is that EVM contracts cannot read their own past events, and off-chain dApps must scan logs from `deploymentBlock` using RPC providers that retain historical logs.
+
+#### Q2: Why did `currentBlock - 10000` break days after deployment, and why did batching from `deploymentBlock` plus RPC rotation fix it?
+> **Model Answer**: Ethereum Sepolia produces a new block roughly every 12 seconds (~7,200 blocks per day), so a trailing `10,000`-block window loses any event older than ~33 hours. Querying from `deploymentBlock` avoids wasting time scanning blocks `0..12300950`, batching in `5,000`-block chunks respects RPC `eth_getLogs` span caps, and rotating away from pruned RPC nodes (`4444`) onto archive-capable RPCs recovers full contract history.
+
+#### Q3: Why should event logs be combined with a live `hasRole()` view check when rendering an Admin directory?
+> **Model Answer**: Past `ManufacturerRegistered` or `RoleGranted` logs record historical actions, not whether an admin later called `revokeRole`. By cross-checking every candidate address against live `contract.hasRole(roleHash, account)`, the UI guarantees current `Active` vs `Revoked` authorization state is accurate.

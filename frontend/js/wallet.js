@@ -315,19 +315,25 @@ const ReLifeWallet = {
   _readProvider: null,
 
   /**
+   * Returns ordered list of public Sepolia RPC endpoints (archive-capable gateways first).
+   */
+  getReadOnlyRpcUrls() {
+    return [
+      window.RELIFE_CONFIG?.readRpcUrl,
+      "https://gateway.tenderly.co/public/sepolia",
+      "https://sepolia.gateway.tenderly.co",
+      "https://ethereum-sepolia-rpc.publicnode.com",
+      "https://rpc2.sepolia.org",
+    ].filter(Boolean);
+  },
+
+  /**
    * Returns a resilient read-only provider for fast blockchain reads without waiting on MetaMask.
    */
   getReadOnlyProvider() {
     if (this._readProvider) return this._readProvider;
 
-    const endpoints = [
-      window.RELIFE_CONFIG?.readRpcUrl,
-      "https://ethereum-sepolia-rpc.publicnode.com",
-      "https://rpc2.sepolia.org",
-      "https://gateway.tenderly.co/public/sepolia",
-      "https://rpc.sepolia.org"
-    ].filter(Boolean);
-
+    const endpoints = this.getReadOnlyRpcUrls();
     const primaryUrl = endpoints[0];
     try {
       this._readProvider = new ethers.JsonRpcProvider(primaryUrl, 11155111, {
@@ -335,7 +341,7 @@ const ReLifeWallet = {
       });
       return this._readProvider;
     } catch (_) {
-      this._readProvider = new ethers.JsonRpcProvider("https://rpc2.sepolia.org", 11155111);
+      this._readProvider = new ethers.JsonRpcProvider("https://ethereum-sepolia-rpc.publicnode.com", 11155111);
       return this._readProvider;
     }
   },
@@ -951,21 +957,54 @@ const ReLifeWallet = {
   },
 
   /**
-   * Queries contract event logs in batches of block ranges to respect RPC rate limits.
+   * Queries contract event logs in batches of block ranges to respect RPC rate limits,
+   * with per-batch retries and fallback Sepolia RPC rotation on pruned history / log limits.
    * Automatically starts from RELIFE_CONFIG.deploymentBlock by default rather than block 0.
    * @param {Object} contract Ethers Contract instance.
    * @param {Object} filter Ethers event filter.
    * @param {number} [fromBlock] Starting block number.
    * @param {number|string} [toBlock] Ending block number.
    * @param {number} [batchSize=5000] Maximum block range per eth_getLogs RPC call.
+   * @param {Object} [options] Optional flags: { strict: false, maxRetries: 2 }
    * @returns {Promise<Array>} Array of merged event logs.
    */
-  async queryFilterBatched(contract, filter, fromBlock, toBlock, batchSize = 5000) {
+  async queryFilterBatched(contract, filter, fromBlock, toBlock, batchSize = 5000, options = {}) {
     if (!contract || typeof contract.queryFilter !== "function") {
       return [];
     }
 
+    const strict = Boolean(options && options.strict);
+    const maxRetries = options && typeof options.maxRetries === "number" ? options.maxRetries : 2;
     const provider = contract.runner?.provider || this.provider || this.getReadOnlyProvider();
+
+    // Helper: query a single block range with retries
+    const runChunkWithRetry = async (targetContract, f, startB, endB) => {
+      let lastErr = null;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          return await targetContract.queryFilter(f, startB, endB);
+        } catch (err) {
+          lastErr = err;
+          if (attempt < maxRetries) {
+            await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
+          }
+        }
+      }
+      throw lastErr;
+    };
+
+    // Query across a given contract/provider in fixed-size block batches
+    const queryAllBatchesOn = async (targetContract, startB, endB) => {
+      const collected = [];
+      for (let currentFrom = startB; currentFrom <= endB; currentFrom += batchSize) {
+        const currentTo = Math.min(currentFrom + batchSize - 1, endB);
+        const events = await runChunkWithRetry(targetContract, filter, currentFrom, currentTo);
+        if (Array.isArray(events) && events.length > 0) {
+          collected.push(...events);
+        }
+      }
+      return collected;
+    };
 
     // 1. Resolve fromBlock starting at deploymentBlock if available
     let startBlock = fromBlock !== undefined && fromBlock !== null
@@ -988,31 +1027,49 @@ const ReLifeWallet = {
       return [];
     }
 
-    // 3. If range is small or batchSize covers the whole range, execute single queryFilter
-    if ((endBlock - startBlock) <= batchSize) {
-      try {
-        return await contract.queryFilter(filter, startBlock, endBlock);
-      } catch (err) {
-        console.warn("Direct queryFilter note:", err.message);
-        return await contract.queryFilter(filter);
+    // 3. Try primary contract first (small range or full batch loop)
+    let primaryErr = null;
+    try {
+      if ((endBlock - startBlock) <= batchSize) {
+        return await runChunkWithRetry(contract, filter, startBlock, endBlock);
       }
+      return await queryAllBatchesOn(contract, startBlock, endBlock);
+    } catch (err) {
+      primaryErr = err;
+      console.warn("Primary queryFilterBatched error:", err.message || err);
     }
 
-    // 4. Chunked iteration
-    const allEvents = [];
-    for (let currentFrom = startBlock; currentFrom <= endBlock; currentFrom += batchSize) {
-      const currentTo = Math.min(currentFrom + batchSize - 1, endBlock);
-      try {
-        const events = await contract.queryFilter(filter, currentFrom, currentTo);
-        if (Array.isArray(events) && events.length > 0) {
-          allEvents.push(...events);
+    // 4. On Sepolia, rotate through fallback public RPCs (handles MetaMask/PublicNode pruned history)
+    const targetChain = Number(window.RELIFE_CONFIG?.chainId || this.SEPOLIA_CHAIN_ID);
+    const contractAddr = window.RELIFE_CONFIG?.contractAddress || window.RELIFE_CONFIG?.address;
+    const contractAbi = window.RELIFE_CONFIG?.abi;
+
+    if (targetChain === this.SEPOLIA_CHAIN_ID && contractAddr && contractAbi) {
+      const rpcUrls = this.getReadOnlyRpcUrls();
+      let lastRpcErr = primaryErr;
+      for (let i = 0; i < rpcUrls.length; i++) {
+        try {
+          const fallbackProv = new ethers.JsonRpcProvider(rpcUrls[i], 11155111, {
+            staticNetwork: ethers.Network.from(11155111),
+          });
+          const fallbackEnd = toBlock === undefined || toBlock === null || toBlock === "latest"
+            ? Number(await fallbackProv.getBlockNumber())
+            : endBlock;
+          const fallbackContract = new ethers.Contract(contractAddr, contractAbi, fallbackProv);
+          return await queryAllBatchesOn(fallbackContract, startBlock, fallbackEnd);
+        } catch (rpcErr) {
+          lastRpcErr = rpcErr;
+          console.warn(`Fallback RPC ${rpcUrls[i]} log query failed:`, rpcErr.message || rpcErr);
         }
-      } catch (err) {
-        console.warn(`Query range [${currentFrom}, ${currentTo}] failed:`, err.message);
       }
+      if (strict && lastRpcErr) {
+        throw lastRpcErr;
+      }
+    } else if (strict && primaryErr) {
+      throw primaryErr;
     }
 
-    return allEvents;
+    return [];
   },
 
   /**

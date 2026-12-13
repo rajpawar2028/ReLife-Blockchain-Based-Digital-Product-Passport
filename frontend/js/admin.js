@@ -498,8 +498,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function loadParticipantsDirectory() {
     try {
-      const contract = ReLifeWallet.contract || ReLifeWallet.getReadOnlyContract();
+      const readContract = ReLifeWallet.getReadOnlyContract() || ReLifeWallet.contract;
+      const contract = ReLifeWallet.contract || readContract;
       if (!contract) return;
+
+      const safeStr = typeof window.toSafeString === "function"
+        ? window.toSafeString
+        : (v) => (v === undefined || v === null ? "" : String(v));
 
       participantsTableBody.innerHTML = `
         <tr>
@@ -509,76 +514,161 @@ document.addEventListener("DOMContentLoaded", async () => {
         </tr>
       `;
 
-      const mfgRole = await contract.MANUFACTURER_ROLE();
-      const repairRole = await contract.REPAIR_CENTER_ROLE();
-      const recyclerRole = await contract.RECYCLER_ROLE();
-
-      // Query recent events safely within RPC block range limits
-      let fromBlock = 0;
-      try {
-        const currentBlock = await (ReLifeWallet.provider || provider).getBlockNumber();
-        fromBlock = Math.max(0, currentBlock - 10000);
-      } catch {
-        fromBlock = 0;
-      }
-
-      // Query past events
-      const [mfgEvents, repairEvents, recyclerEvents] = await Promise.all([
-        contract.queryFilter(contract.filters.ManufacturerRegistered(), fromBlock, "latest").catch(() => []),
-        contract.queryFilter(contract.filters.RepairCenterRegistered(), fromBlock, "latest").catch(() => []),
-        contract.queryFilter(contract.filters.RecyclerRegistered(), fromBlock, "latest").catch(() => []),
+      const [mfgRole, repairRole, recyclerRole] = await Promise.all([
+        contract.MANUFACTURER_ROLE(),
+        contract.REPAIR_CENTER_ROLE(),
+        contract.RECYCLER_ROLE(),
       ]);
 
-      const records = [];
+      const startBlock = Number(window.RELIFE_CONFIG?.deploymentBlock ?? 0);
+      const activeProvider =
+        ReLifeWallet.getReadOnlyProvider?.() ||
+        ReLifeWallet.provider ||
+        contract.runner?.provider ||
+        null;
 
-      // Process Manufacturer registrations
+      let latestBlock = startBlock;
+      if (activeProvider && typeof activeProvider.getBlockNumber === "function") {
+        latestBlock = Number(await activeProvider.getBlockNumber());
+      } else if (ReLifeWallet.provider && typeof ReLifeWallet.provider.getBlockNumber === "function") {
+        latestBlock = Number(await ReLifeWallet.provider.getBlockNumber());
+      }
+
+      const queryContract = readContract || contract;
+      const queryBatchedStrict = async (filter) => {
+        if (typeof ReLifeWallet.queryFilterBatched === "function") {
+          return await ReLifeWallet.queryFilterBatched(
+            queryContract,
+            filter,
+            startBlock,
+            latestBlock,
+            5000,
+            { strict: true, maxRetries: 2 }
+          );
+        }
+        return await queryContract.queryFilter(filter, startBlock, latestBlock);
+      };
+
+      // Query ALL registration events AND RoleGranted events from deploymentBlock in 5000-block batches
+      const [mfgEvents, repairEvents, recyclerEvents, grantedEvents] = await Promise.all([
+        queryBatchedStrict(queryContract.filters.ManufacturerRegistered()),
+        queryBatchedStrict(queryContract.filters.RepairCenterRegistered()),
+        queryBatchedStrict(queryContract.filters.RecyclerRegistered()),
+        queryBatchedStrict(queryContract.filters.RoleGranted()),
+      ]);
+
+      const roleHashToName = {
+        [safeStr(mfgRole).toLowerCase()]: "MANUFACTURER",
+        [safeStr(repairRole).toLowerCase()]: "REPAIR_CENTER",
+        [safeStr(recyclerRole).toLowerCase()]: "RECYCLER",
+      };
+      const roleNameToHash = {
+        MANUFACTURER: mfgRole,
+        REPAIR_CENTER: repairRole,
+        RECYCLER: recyclerRole,
+      };
+
+      // Build and dedupe participant entries by lowercase Ethereum address
+      const byAddress = new Map();
+      const upsertEntry = (rawAddr, { orgName, roleName, registeredBy, blockNumber }) => {
+        const account = safeStr(rawAddr).trim();
+        if (!account || account === "0x0000000000000000000000000000000000000000") return;
+        const key = account.toLowerCase();
+        const blockNum = Number(blockNumber || 0);
+        const byAddr = safeStr(registeredBy).trim();
+        const cleanOrg = safeStr(orgName).trim();
+
+        let entry = byAddress.get(key);
+        if (!entry) {
+          entry = {
+            account,
+            name: "",
+            rolesSeen: new Set(),
+            registeredBy: "",
+            lastBlock: blockNum,
+          };
+          byAddress.set(key, entry);
+        }
+
+        if (cleanOrg) {
+          entry.name = cleanOrg;
+        }
+        if (roleName) {
+          entry.rolesSeen.add(roleName);
+        }
+        if (byAddr && (!entry.registeredBy || blockNum >= entry.lastBlock || cleanOrg)) {
+          entry.registeredBy = byAddr;
+        }
+        if (blockNum > entry.lastBlock) {
+          entry.lastBlock = blockNum;
+        }
+      };
+
       for (const ev of mfgEvents) {
-        const addr = ev.args[0];
-        const name = ev.args[1];
-        const registeredBy = ev.args[2];
-        const has = await contract.hasRole(mfgRole, addr);
-        records.push({
-          name,
+        upsertEntry(ev.args?.account ?? ev.args?.[0], {
+          orgName: ev.args?.name ?? ev.args?.[1],
           roleName: "MANUFACTURER",
-          roleHash: mfgRole,
-          account: addr,
-          registeredBy,
-          isActive: has,
+          registeredBy: ev.args?.registeredBy ?? ev.args?.[2],
           blockNumber: ev.blockNumber,
         });
       }
 
-      // Process Repair Center registrations
       for (const ev of repairEvents) {
-        const addr = ev.args[0];
-        const name = ev.args[1];
-        const registeredBy = ev.args[2];
-        const has = await contract.hasRole(repairRole, addr);
-        records.push({
-          name,
+        upsertEntry(ev.args?.account ?? ev.args?.[0], {
+          orgName: ev.args?.name ?? ev.args?.[1],
           roleName: "REPAIR_CENTER",
-          roleHash: repairRole,
-          account: addr,
-          registeredBy,
-          isActive: has,
+          registeredBy: ev.args?.registeredBy ?? ev.args?.[2],
           blockNumber: ev.blockNumber,
         });
       }
 
-      // Process Recycler registrations
       for (const ev of recyclerEvents) {
-        const addr = ev.args[0];
-        const name = ev.args[1];
-        const registeredBy = ev.args[2];
-        const has = await contract.hasRole(recyclerRole, addr);
-        records.push({
-          name,
+        upsertEntry(ev.args?.account ?? ev.args?.[0], {
+          orgName: ev.args?.name ?? ev.args?.[1],
           roleName: "RECYCLER",
-          roleHash: recyclerRole,
-          account: addr,
-          registeredBy,
-          isActive: has,
+          registeredBy: ev.args?.registeredBy ?? ev.args?.[2],
           blockNumber: ev.blockNumber,
+        });
+      }
+
+      for (const ev of grantedEvents) {
+        const rHash = safeStr(ev.args?.role ?? ev.args?.[0]).toLowerCase();
+        const matchedRole = roleHashToName[rHash];
+        if (!matchedRole) continue; // Skip DEFAULT_ADMIN_ROLE or non-partner roles
+        upsertEntry(ev.args?.account ?? ev.args?.[1], {
+          orgName: "",
+          roleName: matchedRole,
+          registeredBy: ev.args?.sender ?? ev.args?.[2],
+          blockNumber: ev.blockNumber,
+        });
+      }
+
+      // Check live on-chain hasRole() per deduped address & build final rows
+      const records = [];
+      for (const entry of byAddress.values()) {
+        const seenList = Array.from(entry.rolesSeen);
+        const roleChecks = await Promise.all(
+          seenList.map(async (rName) => ({
+            rName,
+            active: await contract.hasRole(roleNameToHash[rName], entry.account),
+          }))
+        );
+
+        const activeRoles = roleChecks.filter((rc) => rc.active).map((rc) => rc.rName);
+        const isNamedPartner = Boolean(entry.name);
+
+        // Drop un-named RoleGranted-only addresses whose role was later revoked
+        if (activeRoles.length === 0 && !isNamedPartner) {
+          continue;
+        }
+
+        records.push({
+          name: isNamedPartner ? entry.name : "Not named",
+          roleName: activeRoles.length > 0 ? activeRoles.join(", ") : seenList.join(", "),
+          account: entry.account,
+          registeredBy: entry.registeredBy || "-",
+          isActive: activeRoles.length > 0,
+          blockNumber: entry.lastBlock,
         });
       }
 
@@ -593,21 +683,27 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
       }
 
-      // Render table rows
+      // Render table rows using safe escaping + Etherscan links
       participantsTableBody.innerHTML = records.map((r) => {
         const statusBadge = r.isActive
           ? `<span class="badge badge-success">Active</span>`
           : `<span class="badge badge-danger">Revoked</span>`;
 
         const shortAddr = `${r.account.slice(0, 6)}...${r.account.slice(-4)}`;
-        const shortBy = `${r.registeredBy.slice(0, 6)}...${r.registeredBy.slice(-4)}`;
+        const addrUrl = `https://sepolia.etherscan.io/address/${encodeURIComponent(r.account)}`;
+
+        const hasValidBy = r.registeredBy && r.registeredBy.startsWith("0x") && r.registeredBy.length >= 10;
+        const shortBy = hasValidBy ? `${r.registeredBy.slice(0, 6)}...${r.registeredBy.slice(-4)}` : escapeHtml(r.registeredBy);
+        const byCell = hasValidBy
+          ? `<a href="https://sepolia.etherscan.io/address/${encodeURIComponent(r.registeredBy)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(r.registeredBy)}" style="color: var(--gd-muted, #94a3b8); text-decoration: underline;"><code>${shortBy}</code></a>`
+          : `<code>${shortBy}</code>`;
 
         return `
           <tr>
             <td><strong>${escapeHtml(r.name)}</strong></td>
-            <td><code>${r.roleName}</code></td>
-            <td title="${r.account}"><code>${shortAddr}</code></td>
-            <td title="${r.registeredBy}"><code>${shortBy}</code></td>
+            <td><code>${escapeHtml(r.roleName)}</code></td>
+            <td title="${escapeHtml(r.account)}"><a href="${addrUrl}" target="_blank" rel="noopener noreferrer" style="color: var(--gd-cyan-400, #22d3ee); text-decoration: underline;"><code>${shortAddr}</code></a></td>
+            <td>${byCell}</td>
             <td>${statusBadge}</td>
           </tr>
         `;
@@ -617,8 +713,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       console.error("Directory loading error:", err);
       participantsTableBody.innerHTML = `
         <tr>
-          <td colspan="5" style="text-align: center; color: var(--danger); padding: 1.5rem;">
-            Failed to query participant events: ${escapeHtml(err.message)}
+          <td colspan="5" style="text-align: center; color: #f87171; padding: 1.5rem;">
+            Failed to query participant events: ${escapeHtml(err.message || String(err))}
           </td>
         </tr>
       `;
