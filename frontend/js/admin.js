@@ -49,10 +49,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Connect button click
   connectBtn.addEventListener("click", async () => {
     try {
+      ReLifeWallet.setButtonLoading(connectBtn, true, "Connecting...");
       await ReLifeWallet.connect();
       await updateWalletUI();
     } catch (e) {
       showAlert(ReLifeWallet.parseError(e), "danger");
+    } finally {
+      ReLifeWallet.setButtonLoading(connectBtn, false);
     }
   });
 
@@ -79,6 +82,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   async function updateWalletUI() {
     hideAlert();
     userAccount = ReLifeWallet.account;
+    ReLifeWallet.renderWrongNetworkBanner(authSection);
 
     if (!userAccount) {
       walletBadge.innerHTML = `<span class="badge badge-warning">Disconnected</span>`;

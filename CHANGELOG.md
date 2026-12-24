@@ -1,5 +1,23 @@
 # ReLife DPP Changelog
 
+## Item 2 — Loading Spinners, Wake-Up Countdown & Plain-Language Errors (2026-12-24)
+
+### Changes
+- **[frontend/js/wallet.js](frontend/js/wallet.js)**:
+  - Added `fetchWithTimeout()` wrapping HTTP requests with `AbortController` timeouts so requests never hang indefinitely.
+  - Upgraded `waitForBackend()` with exponential backoff (`2s -> 4s -> 8s -> 10s`), live countdown messaging (`"The server is waking up, this can take up to a minute..."` + progress percentage/bar), and interactive `Retry` button via `renderRetryBanner()` on final failure.
+  - Added shared `setButtonLoading()`, `renderWrongNetworkBanner()` (`Switch to Sepolia` button), and enhanced `parseError()` covering missing MetaMask, `4001` rejection, wrong network, `EnforcedPause`, IPFS gateway slow/unreachable, timeouts, and stack-trace stripping.
+- **[frontend/css/theme.css](frontend/css/theme.css)**: Added `.gd-inline-spinner`, `.gd-is-loading::before`, `.gd-wakeup-box`, `.gd-wakeup-bar`, `.gd-wakeup-fill`, and `.gd-retry-btn` (`prefers-reduced-motion` compliant).
+- **[frontend/js/config.js](frontend/js/config.js)**: Added `.gd-is-loading` spinner state during IPFS card loads and clearer `"IPFS gateway slow or unreachable"` error text while retaining `"Metadata unavailable, retry"` + retry button.
+- **Portals Updated:** [manufacturer.js](frontend/js/manufacturer.js), [repair.js](frontend/js/repair.js), [recycler.js](frontend/js/recycler.js), [owner.js](frontend/js/owner.js), [admin.js](frontend/js/admin.js), [product.js](frontend/js/product.js), [verify.js](frontend/js/verify.js), [contract.js](frontend/js/contract.js), [index.html](frontend/index.html), and [dashboard.html](frontend/dashboard.html) wired to use connect/read spinners, `AbortController` fetch timeouts, backend countdown + retry, wrong-network banners, and `ReLifeWallet.parseError()`.
+- **[test/Item2_LoadingAndErrors.test.js](test/Item2_LoadingAndErrors.test.js)**: Added automated tests covering `AbortController` timeouts, backoff wake-up countdown, Retry button rendering, and plain-English error translations.
+
+### Testing & Results
+- **Mocha non-EVM / backend / frontend suites (`$env:NODE_ENV="test"; npx mocha ...` across 13 suites):** **122 passing (2s)** (`0` failing).
+- **Hardhat EVM suite (`npx hardhat test`):** Remains blocked on this Windows host due to Application Control blocking `edr.win32-x64-msvc.node` (unchanged from Item 5).
+
+---
+
 ## Item 5 — Shared Role-Aware Navigation (2026-12-24)
 
 ### Changes

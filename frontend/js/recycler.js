@@ -28,10 +28,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   connectBtn.addEventListener("click", async () => {
     try {
+      ReLifeWallet.setButtonLoading(connectBtn, true, "Connecting...");
       await ReLifeWallet.connect();
       await updateWalletUI();
     } catch (e) {
-      alert("Wallet connection failed: " + e.message);
+      showStatus("danger", ReLifeWallet.parseError(e));
+    } finally {
+      ReLifeWallet.setButtonLoading(connectBtn, false);
     }
   });
 
@@ -45,6 +48,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function updateWalletUI() {
     userAccount = ReLifeWallet.account;
+    ReLifeWallet.renderWrongNetworkBanner(authSection);
 
     if (!userAccount) {
       walletBadge.innerHTML = `<span class="badge badge-warning">Disconnected</span>`;
@@ -56,6 +60,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const shortAddr = `${userAccount.slice(0, 6)}...${userAccount.slice(-4)}`;
     walletBadge.innerHTML = `<span class="badge badge-info">${shortAddr}</span>`;
+
+    if (!ReLifeWallet.isCorrectNetwork) {
+      authSection.style.display = "none";
+      unauthorizedAlert.style.display = "none";
+      recyclerSection.style.display = "none";
+      return;
+    }
 
     try {
       const contract = ReLifeWallet.contract || ReLifeWallet.getReadOnlyContract();
@@ -99,25 +110,36 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     submitRecycleBtn.disabled = true;
     recycleSpinner.style.display = "inline-block";
-    showStatus("info", "Step 1/2: Uploading official recycling manifest/certificate to IPFS...");
+    showStatus("info", '<span class="gd-inline-spinner"></span> Preparing recycling decommissioning...');
 
     try {
       let certificateUri = "";
 
       if (fileInput.files.length > 0) {
-        showStatus("info", "Checking backend status... Waking up server if asleep (cold start ~30-60s), please wait...");
-        await ReLifeWallet.waitForBackend((msg) => showStatus("info", msg), 60000);
-        showStatus("info", "Step 1/2: Uploading official recycling manifest/certificate to IPFS...");
+        await ReLifeWallet.waitForBackend(
+          (msg) => showStatus("info", msg),
+          60000,
+          {
+            containerEl: txStatusMessage,
+            statusCardEl: txStatusCard,
+            onRetry: () => recycleForm.requestSubmit(),
+          }
+        );
+        showStatus("info", '<span class="gd-inline-spinner"></span> Step 1/2: Uploading official recycling manifest/certificate to IPFS...');
         const formData = new FormData();
         formData.append("file", fileInput.files[0]);
 
-        const res = await fetch(`${API_BASE}/api/ipfs/upload-file`, {
-          method: "POST",
-          body: formData,
-        });
+        const res = await ReLifeWallet.fetchWithTimeout(
+          `${API_BASE}/api/ipfs/upload-file`,
+          {
+            method: "POST",
+            body: formData,
+          },
+          60000
+        );
 
         if (!res.ok) {
-          const err = await res.json();
+          const err = await res.json().catch(() => ({}));
           throw new Error(err.error || "File upload failed.");
         }
 
@@ -150,7 +172,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       recycleForm.reset();
     } catch (err) {
       console.error("Decommission error:", err);
-      showStatus("danger", `Failed to decommission: ${err.reason || err.message}`);
+      if (err && err.isBackendTimeout) return;
+      showStatus("danger", `Failed to decommission: ${ReLifeWallet.parseError(err)}`);
     } finally {
       submitRecycleBtn.disabled = false;
       recycleSpinner.style.display = "none";

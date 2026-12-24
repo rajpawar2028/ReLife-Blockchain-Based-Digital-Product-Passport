@@ -94,7 +94,7 @@ const ReLifeWallet = {
   async loadContractConfig() {
     try {
       if (typeof fetch === "function" && typeof window !== "undefined" && window.location?.protocol?.startsWith("http")) {
-        const res = await fetch(`contract-data.json?v=${Date.now()}`, { cache: "no-store" });
+        const res = await this.fetchWithTimeout(`contract-data.json?v=${Date.now()}`, { cache: "no-store" }, 5000);
         if (res.ok) {
           const jsonCfg = await res.json();
           if (jsonCfg && jsonCfg.address && jsonCfg.abi) {
@@ -230,14 +230,14 @@ const ReLifeWallet = {
     const rawProvider = this.getEthereumProvider();
 
     if (rawProvider?.isFileProtocol) {
-      const fileErrMsg = "Cannot connect MetaMask from a local file (file:// protocol). For security reasons, browser wallet extensions only inject into web servers. Please run 'npm start' and open http://localhost:5000 in your browser.";
-      alert(fileErrMsg);
+      const fileErrMsg = "Cannot connect MetaMask from a local file (file:// protocol). Open http://localhost:5000 or the hosted site.";
+      this.showToast(fileErrMsg, "warning");
       throw new Error(fileErrMsg);
     }
 
     if (!rawProvider) {
-      const noProviderMsg = "MetaMask was not detected in your browser. Please install the MetaMask extension from https://metamask.io/download/ to interact with the ReLife platform.";
-      alert(noProviderMsg);
+      const noProviderMsg = "MetaMask is not installed. Install the MetaMask extension from https://metamask.io/download/ to connect your wallet.";
+      this.showToast(noProviderMsg, "warning");
       if (typeof window !== "undefined") {
         window.open("https://metamask.io/download/", "_blank");
       }
@@ -846,78 +846,235 @@ const ReLifeWallet = {
   },
 
   /**
-   * Pings the backend /api/health endpoint with up to a 60-second timeout.
-   * Tolerant: Treats any HTTP response (even 404 or 503) as "server awake" so uploads can proceed.
-   * Only true network failures or timeouts count as unreachable.
-   * @param {Function} [onProgress] - Status callback receiving user-friendly text.
-   * @param {number} [timeoutMs=60000] - Total timeout in milliseconds.
-   * @returns {Promise<Object>} { ok: true, ... } on success or throws descriptive Error.
+   * Executes fetch() with an AbortController timeout so requests never hang indefinitely.
    */
-  async waitForBackend(onProgress = () => {}, timeoutMs = 60000) {
+  async fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+    try {
+      const res = await fetch(url, {
+        ...options,
+        signal: controller ? controller.signal : options.signal,
+      });
+      if (timer) clearTimeout(timer);
+      return res;
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      if (err && err.name === "AbortError") {
+        const timeoutErr = new Error(
+          `Request timed out after ${Math.max(1, Math.round(timeoutMs / 1000))}s. The service may be busy or waking up.`
+        );
+        timeoutErr.isTimeout = true;
+        throw timeoutErr;
+      }
+      const netErr = new Error(
+        `Network request could not reach the server. Please check your internet connection or try again.`
+      );
+      netErr.isNetworkError = true;
+      throw netErr;
+    }
+  },
+
+  /**
+   * Toggles a visible inline loading spinner and text on any button cleanly.
+   */
+  setButtonLoading(btn, isLoading, loadingLabel = "Loading...") {
+    if (!btn) return;
+    if (isLoading) {
+      if (!btn.getAttribute("data-orig-label")) {
+        btn.setAttribute("data-orig-label", btn.textContent || "");
+      }
+      btn.disabled = true;
+      btn.textContent = "";
+      const spinner = document.createElement("span");
+      spinner.className = "gd-inline-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      btn.appendChild(spinner);
+      btn.appendChild(document.createTextNode(loadingLabel));
+    } else {
+      btn.disabled = false;
+      const orig = btn.getAttribute("data-orig-label");
+      if (orig !== null) {
+        btn.textContent = orig;
+      }
+    }
+  },
+
+  /**
+   * Ensures a clear wrong-network notice with a "Switch to Sepolia" button appears whenever needed.
+   */
+  renderWrongNetworkBanner(anchorContainerOrId) {
+    if (typeof document === "undefined") return;
+    const isWrong = Boolean(this.account && this.chainId !== null && this.chainId !== undefined && !this.isCorrectNetwork);
+
+    let banner = document.getElementById("wrongNetworkAlert") || document.getElementById("globalWrongNetworkBanner");
+    if (!banner && anchorContainerOrId) {
+      const container = typeof anchorContainerOrId === "string"
+        ? document.getElementById(anchorContainerOrId)
+        : anchorContainerOrId;
+      if (container && container.parentNode) {
+        banner = document.createElement("div");
+        banner.id = "globalWrongNetworkBanner";
+        banner.className = "alert alert-warning";
+        banner.style.cssText = "border-radius: 16px; margin-bottom: 1rem; display: none; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;";
+
+        const msgSpan = document.createElement("span");
+        msgSpan.textContent = "Wrong network detected. Please switch MetaMask to Ethereum Sepolia Testnet (Chain ID 11155111).";
+
+        const swBtn = document.createElement("button");
+        swBtn.type = "button";
+        swBtn.className = "btn btn-secondary";
+        swBtn.textContent = "Switch to Sepolia";
+        swBtn.addEventListener("click", async () => {
+          this.setButtonLoading(swBtn, true, "Switching...");
+          try {
+            await this.switchToSepolia();
+          } catch (err) {
+            this.showToast(this.parseError(err), "danger");
+          } finally {
+            this.setButtonLoading(swBtn, false);
+          }
+        });
+
+        banner.appendChild(msgSpan);
+        banner.appendChild(swBtn);
+        container.parentNode.insertBefore(banner, container);
+      }
+    }
+
+    if (banner) {
+      banner.style.display = isWrong ? "flex" : "none";
+    }
+  },
+
+  /**
+   * Renders a plain-language failure notice with a Retry button inside a status box.
+   */
+  renderRetryBanner(statusCardEl, statusMessageEl, message, onRetry) {
+    if (!statusMessageEl) return;
+    if (statusCardEl) {
+      statusCardEl.style.display = "block";
+      statusCardEl.className = "alert alert-danger";
+    }
+    statusMessageEl.textContent = "";
+    const wrap = document.createElement("div");
+    wrap.className = "gd-wakeup-box";
+
+    const msgP = document.createElement("div");
+    msgP.textContent = message;
+    wrap.appendChild(msgP);
+
+    if (typeof onRetry === "function") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gd-retry-btn";
+      btn.textContent = "Retry";
+      btn.addEventListener("click", () => onRetry());
+      wrap.appendChild(btn);
+    }
+    statusMessageEl.appendChild(wrap);
+  },
+
+  /**
+   * Pings the backend /api/health endpoint with up to a 60-second timeout and exponential backoff.
+   * Shows a live countdown ("The server is waking up, this can take up to a minute...") and
+   * renders an optional progress bar / Retry button when a DOM container is supplied.
+   */
+  async waitForBackend(onProgress = () => {}, timeoutMs = 60000, options = {}) {
     const apiBase = this.getApiBase();
     const startTime = Date.now();
-    let lastErrorType = "network"; // "network" | "cors_or_network" | "timeout"
-    let lastErrorMessage = "";
+    const probeTimeoutMs = options.probeTimeoutMs || 5000;
+    const baseDelayMs = options.backoffBaseMs || 2000;
+    let attempt = 0;
+    let lastErrorType = "network";
+
+    const emitCountdown = (pct, text) => {
+      if (typeof onProgress === "function") {
+        onProgress(text, pct);
+      }
+      if (options.containerEl && typeof document !== "undefined") {
+        const box = options.containerEl;
+        box.textContent = "";
+        const wrap = document.createElement("div");
+        wrap.className = "gd-wakeup-box";
+
+        const label = document.createElement("div");
+        const sp = document.createElement("span");
+        sp.className = "gd-inline-spinner";
+        label.appendChild(sp);
+        label.appendChild(document.createTextNode(text));
+        wrap.appendChild(label);
+
+        const bar = document.createElement("div");
+        bar.className = "gd-wakeup-bar";
+        const fill = document.createElement("div");
+        fill.className = "gd-wakeup-fill";
+        fill.style.width = `${Math.max(8, Math.min(100, pct))}%`;
+        bar.appendChild(fill);
+        wrap.appendChild(bar);
+        box.appendChild(wrap);
+      }
+    };
 
     while (Date.now() - startTime < timeoutMs) {
-      const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+      attempt += 1;
+      const elapsedMs = Date.now() - startTime;
+      const remainingSec = Math.max(0, Math.ceil((timeoutMs - elapsedMs) / 1000));
+      const pct = Math.min(95, Math.round((elapsedMs / timeoutMs) * 100));
 
-      if (elapsedSec >= 2) {
-        onProgress(
-          `⏳ Waking up server (${elapsedSec}s elapsed)... Render free tier spins down on idle and takes ~30–60s to boot. Please wait...`
+      if (attempt > 1 || elapsedMs >= 1500) {
+        emitCountdown(
+          pct,
+          `The server is waking up, this can take up to a minute... (${remainingSec}s remaining, attempt #${attempt})`
         );
       } else {
-        onProgress("Connecting to backend service...");
+        emitCountdown(5, "Connecting to backend service...");
       }
 
       try {
-        const controller = new AbortController();
-        const probeTimeout = setTimeout(() => controller.abort(), 5000);
+        const res = await this.fetchWithTimeout(
+          `${apiBase}/api/health`,
+          { method: "GET", headers: { Accept: "application/json" } },
+          probeTimeoutMs
+        );
 
-        const res = await fetch(`${apiBase}/api/health`, {
-          method: "GET",
-          headers: { Accept: "application/json" },
-          signal: controller.signal,
-        });
-        clearTimeout(probeTimeout);
-
-        // If ANY HTTP response was received (200, 404, 500), the HTTP server is awake!
         if (res.status === 200) {
           const data = await res.json().catch(() => ({}));
           return { ok: true, status: 200, data, awake: true };
-        } else {
-          // Server responded with an HTTP status code (e.g. 404 or 503).
-          // The container is awake and responding to HTTP traffic.
-          console.warn(`[ReLifeWallet] Health check responded with HTTP ${res.status}. Proceeding to upload.`);
-          return { ok: true, status: res.status, awake: true };
         }
+        return { ok: true, status: res.status, awake: true };
       } catch (err) {
-        if (err.name === "AbortError") {
-          lastErrorType = "timeout";
-          lastErrorMessage = `Connection probe to ${apiBase} timed out. Server may still be spinning up.`;
-        } else if (err.message && err.message.toLowerCase().includes("failed to fetch")) {
-          lastErrorType = "cors_or_network";
-          lastErrorMessage = `Unable to reach ${apiBase}. Render free tier may be cold-starting, or CORS is blocking ${window.location.origin}.`;
-        } else {
-          lastErrorType = "network";
-          lastErrorMessage = err.message || "Unknown network error";
-        }
+        lastErrorType = err && err.isTimeout ? "timeout" : "network";
       }
 
-      // Wait 3 seconds before next retry probe
-      await new Promise((r) => setTimeout(r, 3000));
+      const elapsedAfter = Date.now() - startTime;
+      if (elapsedAfter >= timeoutMs) break;
+
+      // Exponential backoff (2s, 4s, 8s, capped at 10s) clamped cleanly to remaining timeout budget
+      const backoffDelay = Math.min(
+        baseDelayMs * Math.pow(2, attempt - 1),
+        10000,
+        Math.max(0, timeoutMs - elapsedAfter)
+      );
+      if (backoffDelay <= 0) break;
+
+      await new Promise((r) => setTimeout(r, backoffDelay));
     }
 
-    let detail = "";
-    if (lastErrorType === "timeout") {
-      detail = `Backend is waking up, please wait 60 seconds and try again. (Timeout probing ${apiBase}/api/health)`;
-    } else if (lastErrorType === "cors_or_network") {
-      detail = `Backend is waking up, please wait 60 seconds and try again. (Unable to connect to ${apiBase}/api/health)`;
-    } else {
-      detail = `Backend is waking up, please wait 60 seconds and try again. (${lastErrorMessage || "Backend unreachable."})`;
+    const finalMsg =
+      lastErrorType === "timeout"
+        ? "The server took too long to respond while waking up (60s timeout). Please check your connection and click Retry."
+        : "Unable to reach the backend server right now. It may still be starting on Render — click Retry in a moment.";
+
+    if (options.containerEl && typeof options.onRetry === "function") {
+      this.renderRetryBanner(options.statusCardEl, options.containerEl, finalMsg, options.onRetry);
     }
 
-    throw new Error(`Registration failed: ${detail}`);
+    const wakeErr = new Error(finalMsg);
+    wakeErr.isBackendTimeout = true;
+    wakeErr.canRetry = true;
+    throw wakeErr;
   },
 
   /**
@@ -982,70 +1139,97 @@ const ReLifeWallet = {
    * @returns {string} Human-readable friendly error message.
    */
   parseError(err) {
-    if (!err) return "An unknown error occurred.";
+    if (!err) return "Something went wrong. Please try again.";
 
-    // User cancelled in MetaMask
-    if (err.code === 4001 || err.code === "ACTION_REJECTED" || err.message?.includes("rejected")) {
-      return "Connection was cancelled in MetaMask. Please click 'Connect Wallet' and approve the prompt.";
+    const rawMsg = String(err.reason || err.shortMessage || err.data?.message || err.message || "");
+    const lower = rawMsg.toLowerCase();
+
+    // Missing MetaMask
+    if (lower.includes("metamask") && (lower.includes("not detected") || lower.includes("not installed") || lower.includes("missing"))) {
+      return "MetaMask is not installed. Please install the MetaMask extension from https://metamask.io/download/ to continue.";
+    }
+
+    // Wrong network
+    if (lower.includes("wrong network") || lower.includes("chain mismatch") || (lower.includes("network") && lower.includes("11155111"))) {
+      return "Wrong network selected in MetaMask. Please click 'Switch to Sepolia' to continue.";
+    }
+
+    // User cancelled / rejected in MetaMask
+    if (err.code === 4001 || err.code === "ACTION_REJECTED" || lower.includes("user rejected") || lower.includes("rejected")) {
+      return "Request cancelled in MetaMask. Click the button again whenever you're ready to approve.";
     }
 
     // MetaMask request already pending (-32002)
-    if (err.code === -32002 || err.message?.includes("already pending")) {
-      return "A connection request is already pending in MetaMask. Please click on the MetaMask extension icon in your browser toolbar to approve it.";
+    if (err.code === -32002 || lower.includes("already pending")) {
+      return "A MetaMask popup is already open. Click the MetaMask extension icon in your browser toolbar to approve it.";
     }
 
     // Insufficient gas or funds
-    if (err.code === "INSUFFICIENT_FUNDS" || err.message?.includes("insufficient funds")) {
-      return "Insufficient ETH in your wallet to cover gas fees. Please acquire Sepolia test ETH from a faucet.";
+    if (err.code === "INSUFFICIENT_FUNDS" || lower.includes("insufficient funds")) {
+      return "Insufficient Sepolia ETH in your wallet to pay for gas fees. Get free test ETH from a Sepolia faucet.";
+    }
+
+    // Contract paused
+    if (rawMsg.includes("EnforcedPause") || lower.includes("paused")) {
+      return "Contract is Paused: Writes are temporarily paused by administrators. Public verification still works normally.";
+    }
+
+    // IPFS gateway timeout / unreachable
+    if (lower.includes("ipfs") && (lower.includes("timeout") || lower.includes("slow") || lower.includes("unreachable") || lower.includes("gateway"))) {
+      return "IPFS gateway is slow or unreachable right now. Please click Retry in a moment.";
+    }
+
+    // Request timeouts / backend cold start
+    if (err.isTimeout || err.name === "AbortError" || lower.includes("timed out")) {
+      return "The request timed out before receiving a response. Please try again.";
     }
 
     // Custom contract revert decoding
-    const errorString = err.reason || err.data?.message || err.message || "";
-
-    if (errorString.includes("AccessControlUnauthorizedAccount")) {
-      return "Unauthorized Action: Your wallet does not hold the required role on-chain for this function.";
+    if (rawMsg.includes("AccessControlUnauthorizedAccount")) {
+      return "Access Denied: Your connected wallet does not hold the required role for this action.";
     }
-    if (errorString.includes("EnforcedPause")) {
-      return "Contract is Paused: All state-changing operations are temporarily halted by contract administrators.";
+    if (rawMsg.includes("ReLife__CannotRevokeLastAdmin")) {
+      return "Action Blocked: You cannot remove the last administrator account. Add another admin first.";
     }
-    if (errorString.includes("ReLife__CannotRevokeLastAdmin")) {
-      return "Action Blocked: Cannot revoke or renounce the last remaining administrator role. Appoint another admin first.";
+    if (rawMsg.includes("ReLife__SerialAlreadyExists")) {
+      return "Duplicate Serial Number: A product passport with this serial number is already registered.";
     }
-    if (errorString.includes("ReLife__SerialAlreadyExists")) {
-      return "Duplicate Serial Number: A product passport with this physical serial number already exists.";
+    if (rawMsg.includes("ReLife__ProductNotFound")) {
+      return "Product Not Found: No product passport exists for this ID on Sepolia.";
     }
-    if (errorString.includes("ReLife__ProductNotFound")) {
-      return "Product Not Found: The queried Product ID does not exist in the blockchain registry.";
+    if (rawMsg.includes("ReLife__NotProductOwner")) {
+      return "Permission Denied: Only the current product owner can initiate a transfer.";
     }
-    if (errorString.includes("ReLife__NotProductOwner")) {
-      return "Ownership Permission Denied: Only the current registered owner can transfer this passport.";
+    if (rawMsg.includes("ReLife__ProductAlreadyRecycled")) {
+      return "Product Recycled: This product has been permanently decommissioned and can no longer be modified.";
     }
-    if (errorString.includes("ReLife__ProductAlreadyRecycled")) {
-      return "Lifecycle Frozen: This product passport has been decommissioned & recycled. No further changes are permitted.";
+    if (rawMsg.includes("ReLife__ZeroAddress")) {
+      return "Invalid Address: Please enter a valid Ethereum wallet address (not 0x000...).";
     }
-    if (errorString.includes("ReLife__ZeroAddress")) {
-      return "Invalid Address: Cannot execute operation with the zero address (0x000...).";
+    if (rawMsg.includes("ReLife__CannotTransferToSelf")) {
+      return "Invalid Recipient: You cannot transfer ownership to your own wallet address.";
     }
-    if (errorString.includes("ReLife__CannotTransferToSelf")) {
-      return "Invalid Transfer: You cannot transfer product ownership to your own wallet address.";
+    if (rawMsg.includes("ReLife__InvalidWarrantyExpiry")) {
+      return "Invalid Warranty Date: Warranty expiration must be set to a future date.";
     }
-    if (errorString.includes("ReLife__InvalidWarrantyExpiry")) {
-      return "Invalid Warranty Date: Warranty expiration timestamp must be in the future.";
+    if (rawMsg.includes("ReLife__EmptyString")) {
+      return "Missing Field: One or more required text fields were left blank.";
     }
-    if (errorString.includes("ReLife__EmptyString")) {
-      return "Missing Input: One or more required text fields were left empty.";
+    if (rawMsg.includes("ReLife__InvalidStatusTransition")) {
+      return "Invalid Status Change: That status transition is not allowed from the product's current state.";
     }
-    if (errorString.includes("ReLife__InvalidStatusTransition")) {
-      return "Invalid Status Move: The requested lifecycle status transition is not permitted by the state machine.";
+    if (rawMsg.includes("ReLife__UnauthorizedStatusUpdater")) {
+      return "Permission Denied: Your wallet is not authorized to update this product's status.";
     }
-    if (errorString.includes("ReLife__UnauthorizedStatusUpdater")) {
-      return "Unauthorized Status Update: Your connected wallet does not have permission to update this product status.";
-    }
-    if (errorString.includes("ReLife__ProductInRepair")) {
-      return "Product In Repair: Ownership cannot be transferred while the device is actively undergoing certified repair.";
+    if (rawMsg.includes("ReLife__ProductInRepair")) {
+      return "In Repair: Ownership transfers are locked while the product is marked In Repair.";
     }
 
-    return err.reason || err.message || "Blockchain transaction failed. Please check your connection and parameters.";
+    // Strip raw stack lines, hex calldata blobs, and JSON-RPC wrappers
+    if (rawMsg && !rawMsg.includes("\n    at ") && rawMsg.length <= 220 && !rawMsg.includes('{"')) {
+      return rawMsg;
+    }
+    return "The operation could not be completed. Please check your Sepolia connection and try again.";
   },
 
   /**

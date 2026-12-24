@@ -25,10 +25,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   connectBtn.addEventListener("click", async () => {
     try {
+      ReLifeWallet.setButtonLoading(connectBtn, true, "Connecting...");
       await ReLifeWallet.connect();
       await updateWalletUI();
     } catch (e) {
-      alert("Wallet connection failed: " + e.message);
+      showStatus("danger", ReLifeWallet.parseError(e));
+    } finally {
+      ReLifeWallet.setButtonLoading(connectBtn, false);
     }
   });
 
@@ -48,6 +51,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function updateWalletUI() {
     userAccount = ReLifeWallet.account;
+    ReLifeWallet.renderWrongNetworkBanner(authSection);
 
     if (!userAccount) {
       walletBadge.innerHTML = `<span class="badge badge-warning">Disconnected</span>`;
@@ -58,6 +62,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const shortAddr = `${userAccount.slice(0, 6)}...${userAccount.slice(-4)}`;
     walletBadge.innerHTML = `<span class="badge badge-info">${shortAddr}</span>`;
+
+    if (!ReLifeWallet.isCorrectNetwork) {
+      authSection.style.display = "none";
+      dashboardSection.style.display = "none";
+      return;
+    }
+
     authSection.style.display = "none";
     dashboardSection.style.display = "block";
 
@@ -68,7 +79,7 @@ document.addEventListener("DOMContentLoaded", async () => {
    * Scans the contract for products owned by the active wallet
    */
   async function loadOwnedProducts() {
-    productsGrid.innerHTML = "<p style='color: var(--text-muted);'>Querying your product passports...</p>";
+    productsGrid.innerHTML = "<p style='color: var(--text-muted); display:flex; align-items:center; gap:0.4rem;'><span class='gd-inline-spinner'></span> Querying your product passports on Sepolia...</p>";
 
     try {
       const contract = ReLifeWallet.contract || ReLifeWallet.getReadOnlyContract();
@@ -259,7 +270,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     } catch (err) {
       console.error("Error loading owned products:", err);
-      productsGrid.innerHTML = `<p style="color: var(--danger);">Failed to load assets: ${err.message}</p>`;
+      productsGrid.innerHTML = `<p style="color: var(--danger);">Failed to load assets: ${ReLifeWallet.parseError(err)}</p>`;
     }
   }
 

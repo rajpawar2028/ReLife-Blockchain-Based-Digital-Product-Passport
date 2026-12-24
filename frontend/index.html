@@ -293,10 +293,13 @@
 
       connectBtn.addEventListener("click", async () => {
         try {
+          ReLifeWallet.setButtonLoading(connectBtn, true, "Connecting...");
           await ReLifeWallet.connect();
           refreshBadge();
         } catch(e) {
-          alert("Connect error: " + e.message);
+          ReLifeWallet.showToast(ReLifeWallet.parseError(e), "danger");
+        } finally {
+          ReLifeWallet.setButtonLoading(connectBtn, false);
         }
       });
 

@@ -299,6 +299,80 @@ pre,
   font-weight: 600;
 }
 
+/* Shared Loading Spinners & Backend Wake-up Countdown */
+.gd-inline-spinner,
+.gd-is-loading::before {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(6, 182, 212, 0.25);
+  border-top-color: var(--gd-cyan-400);
+  border-radius: 50%;
+  animation: gdSpin 0.75s linear infinite;
+  vertical-align: middle;
+  margin-right: 0.4rem;
+  flex-shrink: 0;
+}
+
+.gd-is-loading::before {
+  content: "";
+}
+
+@keyframes gdSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.gd-wakeup-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.gd-wakeup-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.75);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.gd-wakeup-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gd-cyan), var(--gd-emerald));
+  transition: width 0.35s ease;
+}
+
+.gd-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.4rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid rgba(6, 182, 212, 0.45);
+  background: rgba(6, 182, 212, 0.14);
+  color: #67e8f9;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gd-retry-btn:hover {
+  background: rgba(6, 182, 212, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-inline-spinner {
+    animation: none;
+    border-top-color: var(--gd-cyan-400);
+    border-right-color: var(--gd-cyan-400);
+  }
+}
+
 /* Sidebar Bottom Wallet Profile Card */
 .gd-profile-card {
   margin-top: 1.25rem;

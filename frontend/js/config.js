@@ -140,8 +140,8 @@ async function fetchIpfsMetadata(uri, timeoutMs = 8000) {
     } catch (err) {
       if (timer) clearTimeout(timer);
       lastError = err && err.name === 'AbortError'
-        ? `Gateway timeout after ${Math.round(timeoutMs / 1000)}s`
-        : (err && err.message ? err.message : 'Fetch error');
+        ? `Gateway timeout after ${Math.round(timeoutMs / 1000)}s — IPFS gateway slow or unreachable`
+        : 'IPFS gateway slow or unreachable';
     }
   }
 
@@ -234,22 +234,38 @@ async function renderIpfsMetadataCards(elements, metadataURI, options = {}) {
   const { carbonEl, recyclabilityEl, originEl, materialsEl, docLinkEl, metadataLinkEl } = elements || {};
   const timeoutMs = options.timeoutMs || 8000;
 
-  const setTextAll = (text) => {
+  const setLoadingAll = () => {
     [carbonEl, recyclabilityEl, originEl, materialsEl].forEach((el) => {
-      if (el) el.textContent = text;
+      if (!el) return;
+      el.textContent = 'Loading...';
+      if (el.classList && typeof el.classList.add === 'function') {
+        el.classList.add('gd-is-loading');
+      }
     });
   };
 
-  setTextAll('Loading...');
+  const clearLoadingAll = () => {
+    [carbonEl, recyclabilityEl, originEl, materialsEl].forEach((el) => {
+      if (el && el.classList && typeof el.classList.remove === 'function') {
+        el.classList.remove('gd-is-loading');
+      }
+    });
+  };
+
+  setLoadingAll();
   if (docLinkEl) docLinkEl.style.display = 'none';
 
   const cleanUri = toSafeString(metadataURI).trim();
   if (!cleanUri || cleanUri === 'none' || cleanUri === '-') {
-    setTextAll('Not provided');
+    clearLoadingAll();
+    [carbonEl, recyclabilityEl, originEl, materialsEl].forEach((el) => {
+      if (el) el.textContent = 'Not provided';
+    });
     return { ok: false, reason: 'missing_uri' };
   }
 
   const res = await fetchIpfsMetadata(cleanUri, timeoutMs);
+  clearLoadingAll();
   if (!res.ok) {
     const renderUnavailable = (el) => {
       if (!el) return;

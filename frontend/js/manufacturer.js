@@ -48,16 +48,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (connectBtn) {
     connectBtn.addEventListener("click", async () => {
       try {
-        connectBtn.disabled = true;
-        connectBtn.innerText = "Connecting...";
+        ReLifeWallet.setButtonLoading(connectBtn, true, "Connecting...");
         await ReLifeWallet.connect();
         await updateWalletUI();
       } catch (err) {
         console.error("Wallet connection failed:", err);
-        showStatus("danger", "Failed to connect wallet: " + (err.reason || err.message || err));
+        showStatus("danger", ReLifeWallet.parseError(err));
       } finally {
-        connectBtn.disabled = false;
-        connectBtn.innerText = "Connect Wallet";
+        ReLifeWallet.setButtonLoading(connectBtn, false);
       }
     });
   }
@@ -286,45 +284,37 @@ document.addEventListener("DOMContentLoaded", async () => {
     // UI Loading state
     submitBtn.disabled = true;
     submitSpinner.style.display = "inline-block";
-    showStatus("info", "Checking backend status... Waking up server if asleep (cold start ~30-60s), please wait...");
+    showStatus("info", '<span class="gd-inline-spinner"></span> Checking backend status...');
 
     try {
-      // 0. Pre-flight health check & wake up cold server (Render free tier)
-      // Soft check: probe up to 15s to wake sleeping server, but do not block registration if probe times out
-      try {
-        await ReLifeWallet.waitForBackend((msg) => showStatus("info", msg), 15000);
-      } catch (wakeErr) {
-        console.warn("[Manufacturer] Backend wake-up probe warning (continuing to direct upload):", wakeErr);
-        showStatus("info", "Proceeding with product passport metadata upload to IPFS...");
-      }
+      // 0. Pre-flight health check & wake up cold server (Render free tier up to 60s with backoff + Retry)
+      await ReLifeWallet.waitForBackend(
+        (msg) => showStatus("info", msg),
+        60000,
+        {
+          containerEl: txStatusMessage,
+          statusCardEl: txStatusCard,
+          onRetry: () => productForm.requestSubmit(),
+        }
+      );
 
       let imageUri = "";
 
       // 1. Upload optional image or document file to IPFS
       if (fileInput.files.length > 0) {
-        showStatus("info", "Step 1/3: Uploading product document/photo to IPFS via backend...");
+        showStatus("info", '<span class="gd-inline-spinner"></span> Step 1/4: Uploading product document/photo to IPFS...');
         const formData = new FormData();
         formData.append("file", fileInput.files[0]);
 
-        let fileRes;
-        try {
-          const fileController = new AbortController();
-          const fileTimeout = setTimeout(() => fileController.abort(), 60000);
-          fileRes = await fetch(`${API_BASE}/api/ipfs/upload-file`, {
+        const fileRes = await ReLifeWallet.fetchWithTimeout(
+          `${API_BASE}/api/ipfs/upload-file`,
+          {
             method: "POST",
             headers: { Accept: "application/json" },
             body: formData,
-            signal: fileController.signal,
-          });
-          clearTimeout(fileTimeout);
-        } catch (fetchErr) {
-          if (fetchErr.name === "AbortError") {
-            throw new Error(`[Timeout] File upload timed out after 60s at ${API_BASE}/api/ipfs/upload-file.`);
-          }
-          throw new Error(
-            `[Network / CORS Failure] File upload request failed to reach ${API_BASE}/api/ipfs/upload-file: ${fetchErr.message}. Verify that the Render backend is running and CORS allows ${window.location.origin}.`
-          );
-        }
+          },
+          60000
+        );
 
         const rawFileText = await fileRes.text();
         let fileData = {};
@@ -346,7 +336,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       // 2. Upload structured DPP metadata JSON to IPFS
-      showStatus("info", "Step 2/3: Pinning product passport JSON metadata to IPFS...");
+      showStatus("info", '<span class="gd-inline-spinner"></span> Step 2/4: Pinning product passport JSON metadata to IPFS...');
       const parsedCarbonInput = String(carbonFootprintKg || "").trim() !== "" ? Number(carbonFootprintKg) : null;
       const parsedScoreInput = String(recyclabilityScore || "").trim() !== "" ? Number(recyclabilityScore) : null;
       const bomList = materials ? materials.split(",").map((m) => m.trim()).filter(Boolean) : [];
@@ -379,39 +369,32 @@ document.addEventListener("DOMContentLoaded", async () => {
         manufacturerAddress: userAccount || "",
       };
 
-      let metaRes;
-      try {
-        const metaController = new AbortController();
-        const metaTimeout = setTimeout(() => metaController.abort(), 30000);
-        // Primary: /api/upload (standard spec), with fallback to /api/ipfs/upload-metadata
-        let targetUploadUrl = `${API_BASE}/api/upload`;
-        metaRes = await fetch(targetUploadUrl, {
+      // Primary: /api/upload (standard spec), with fallback to /api/ipfs/upload-metadata
+      let metaRes = await ReLifeWallet.fetchWithTimeout(
+        `${API_BASE}/api/upload`,
+        {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             "Accept": "application/json",
           },
           body: JSON.stringify(metadataPayload),
-          signal: metaController.signal,
-        });
-        clearTimeout(metaTimeout);
+        },
+        30000
+      );
 
-        if (metaRes.status === 404) {
-          metaRes = await fetch(`${API_BASE}/api/ipfs/upload-metadata`, {
+      if (metaRes.status === 404) {
+        metaRes = await ReLifeWallet.fetchWithTimeout(
+          `${API_BASE}/api/ipfs/upload-metadata`,
+          {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
               "Accept": "application/json",
             },
             body: JSON.stringify(metadataPayload),
-          });
-        }
-      } catch (fetchErr) {
-        if (fetchErr.name === "AbortError") {
-          throw new Error(`[Timeout] Metadata upload timed out after 30s at ${API_BASE}/api/upload.`);
-        }
-        throw new Error(
-          `[Network / CORS Failure] Metadata upload request failed to reach ${API_BASE}: ${fetchErr.message}. Verify that the Render backend is running and CORS allows ${window.location.origin}.`
+          },
+          30000
         );
       }
 
@@ -442,9 +425,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       let authenticityHash = ethers.ZeroHash;
 
       try {
-        const secRes = await fetch(`${API_BASE}/api/authenticity/generate-secret`, {
-          headers: { Accept: "application/json" },
-        });
+        const secRes = await ReLifeWallet.fetchWithTimeout(
+          `${API_BASE}/api/authenticity/generate-secret`,
+          { headers: { Accept: "application/json" } },
+          15000
+        );
         if (secRes.ok) {
           const secData = await secRes.json();
           authenticitySecret = secData.secret;
@@ -581,14 +566,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       await loadManufacturerProducts(userAccount);
     } catch (err) {
       console.error("Registration error details:", err);
-      const cleanMsg = (err.reason || err.message || "Unknown error").replace(/^(Registration failed:\s*)+/i, "");
-      showStatus(
-        "danger",
-        `<strong>Registration Failed:</strong> ${cleanMsg}<br>
-         <span style="display:inline-block; margin-top:0.35rem; font-size:0.85rem; color:#fca5a5;">
-           Tip: Check the browser DevTools (F12 &rarr; Network tab &rarr; <code>upload-metadata</code>) to inspect the exact status and backend response.
-         </span>`
-      );
+      if (err && err.isBackendTimeout) {
+        // waitForBackend already rendered Retry banner when containerEl/onRetry provided
+        return;
+      }
+      const cleanMsg = ReLifeWallet.parseError(err).replace(/^(Registration failed:\s*)+/i, "");
+      ReLifeWallet.renderRetryBanner(txStatusCard, txStatusMessage, cleanMsg, () => productForm.requestSubmit());
     } finally {
       if (submitBtn) {
         if (ReLifeWallet.contract && isManufacturer) {

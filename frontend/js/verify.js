@@ -37,7 +37,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Hydrate canonical contract-data.json & sync footer Etherscan link
   try {
     if (typeof fetch === "function" && window.location?.protocol?.startsWith("http")) {
-      const cfgRes = await fetch(`contract-data.json?v=${Date.now()}`, { cache: "no-store" });
+      const cfgController = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const cfgTimer = cfgController ? setTimeout(() => cfgController.abort(), 5000) : null;
+      const cfgRes = await fetch(`contract-data.json?v=${Date.now()}`, {
+        cache: "no-store",
+        signal: cfgController ? cfgController.signal : undefined,
+      });
+      if (cfgTimer) clearTimeout(cfgTimer);
       if (cfgRes.ok) {
         const jsonCfg = await cfgRes.json();
         if (jsonCfg && jsonCfg.address && jsonCfg.abi) {
@@ -238,7 +244,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch (err) {
       console.error("Verification error:", err);
       skeleton.style.display = "none";
-      showAlert("danger", `<strong>Verification Error:</strong> ${err.message || "Could not connect to Sepolia network."}`);
+      const safeMsg = (window.ReLifeWallet && ReLifeWallet.parseError)
+        ? ReLifeWallet.parseError(err)
+        : "Could not reach Ethereum Sepolia right now. Please try again shortly.";
+      showAlert("danger", `<strong>Verification Error:</strong> ${safeMsg}`);
     } finally {
       spinner.style.display = "none";
       btnVerify.disabled = false;

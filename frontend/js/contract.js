@@ -18,7 +18,12 @@ const ReLifeContract = {
     }
 
     try {
-      const res = await fetch("contract-data.json");
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
+      const res = await fetch("contract-data.json", {
+        signal: controller ? controller.signal : undefined,
+      });
+      if (timer) clearTimeout(timer);
       if (res.ok) {
         const data = await res.json();
         this.contractAddress = data.address;

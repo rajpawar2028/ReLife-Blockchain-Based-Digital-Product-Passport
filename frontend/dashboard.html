@@ -364,10 +364,14 @@
       if (connectBtn) {
         connectBtn.addEventListener("click", async () => {
           try {
+            ReLifeWallet.setButtonLoading(connectBtn, true, "Connecting...");
             await ReLifeWallet.connect();
             await refreshDashboard();
           } catch (err) {
             console.error("Connect failed:", err);
+            ReLifeWallet.showToast(ReLifeWallet.parseError(err), "danger");
+          } finally {
+            ReLifeWallet.setButtonLoading(connectBtn, false);
           }
         });
       }

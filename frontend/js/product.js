@@ -66,15 +66,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (connectBtn) {
     connectBtn.addEventListener("click", async () => {
       try {
-        connectBtn.disabled = true;
-        connectBtn.innerText = "Connecting...";
+        ReLifeWallet.setButtonLoading(connectBtn, true, "Connecting...");
         await ReLifeWallet.connect();
         updateWalletUI();
       } catch (err) {
-        alert("Wallet connection error: " + err.message);
+        ReLifeWallet.showToast(ReLifeWallet.parseError(err), "danger");
       } finally {
-        connectBtn.disabled = false;
-        connectBtn.innerText = "Connect Wallet";
+        ReLifeWallet.setButtonLoading(connectBtn, false);
       }
     });
   }
@@ -977,10 +975,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   async function logAndCheckScanCounter(productId) {
     if (!viewProdScanCount) return;
     try {
-      const res = await fetch(`${API_BASE}/api/scans/${productId}`, {
+      const fetchFn = (typeof ReLifeWallet !== "undefined" && ReLifeWallet.fetchWithTimeout)
+        ? ReLifeWallet.fetchWithTimeout.bind(ReLifeWallet)
+        : fetch;
+      const res = await fetchFn(`${API_BASE}/api/scans/${productId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-      });
+      }, 10000);
 
       if (!res.ok) {
         if (res.status === 429) {

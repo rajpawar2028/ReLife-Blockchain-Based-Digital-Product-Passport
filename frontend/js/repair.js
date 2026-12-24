@@ -47,10 +47,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (connectBtn) {
     connectBtn.addEventListener("click", async () => {
       try {
+        ReLifeWallet.setButtonLoading(connectBtn, true, "Connecting...");
         await ReLifeWallet.connect();
         await updateWalletUI();
       } catch (e) {
-        showStatus("danger", "Wallet connection failed: " + e.message);
+        showStatus("danger", ReLifeWallet.parseError(e));
+      } finally {
+        ReLifeWallet.setButtonLoading(connectBtn, false);
       }
     });
   }
@@ -449,17 +452,29 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // Step 1: Optional IPFS Upload
     if (fileInput && fileInput.files && fileInput.files.length > 0) {
-      showStatus("info", "Checking backend status... Waking up server if asleep (cold start ~30-60s), please wait...");
+      showStatus("info", '<span class="gd-inline-spinner"></span> Checking backend status...');
       try {
-        await ReLifeWallet.waitForBackend((msg) => showStatus("info", msg), 60000);
-        showStatus("info", "Step 1/2: Uploading diagnostic report / receipts to Pinata IPFS...");
+        await ReLifeWallet.waitForBackend(
+          (msg) => showStatus("info", msg),
+          60000,
+          {
+            containerEl: txStatusMessage,
+            statusCardEl: txStatusCard,
+            onRetry: () => repairForm.requestSubmit(),
+          }
+        );
+        showStatus("info", '<span class="gd-inline-spinner"></span> Step 1/2: Uploading diagnostic report to Pinata IPFS...');
         const formData = new FormData();
         formData.append("file", fileInput.files[0]);
 
-        const res = await fetch(`${API_BASE}/api/ipfs/upload-file`, {
-          method: "POST",
-          body: formData,
-        });
+        const res = await ReLifeWallet.fetchWithTimeout(
+          `${API_BASE}/api/ipfs/upload-file`,
+          {
+            method: "POST",
+            body: formData,
+          },
+          60000
+        );
 
         const data = await res.json().catch(() => ({}));
 
@@ -472,11 +487,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         submitRepairBtn.disabled = false;
         if (repairSpinner) repairSpinner.style.display = "none";
 
-        let errorMsg = uploadErr.message;
-        if (uploadErr.name === "TypeError" && uploadErr.message.includes("fetch")) {
-          errorMsg = `Backend API unreachable at ${API_BASE}. Please ensure the server is running.`;
+        if (uploadErr && uploadErr.isBackendTimeout) {
+          return;
         }
-        showStatus("danger", `IPFS upload aborted: ${errorMsg}. Transaction was not sent to blockchain.`);
+        const errorMsg = ReLifeWallet.parseError(uploadErr);
+        ReLifeWallet.renderRetryBanner(
+          txStatusCard,
+          txStatusMessage,
+          `IPFS upload aborted: ${errorMsg}. Transaction was not sent to blockchain.`,
+          () => repairForm.requestSubmit()
+        );
         return;
       }
     }
