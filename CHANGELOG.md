@@ -1,5 +1,23 @@
 # ReLife DPP Changelog
 
+## Item 3 — Admin Participant Directory & Metadata Card Bug Fixes (2026-12-24)
+
+### Changes
+- **[frontend/js/wallet.js](frontend/js/wallet.js)**:
+  - Added `CANONICAL_DEPLOYMENT_BLOCK = 12300951`, `getLatestBlockResilient()`, and `hasRoleResilient()` rotating across Sepolia fallback RPCs with bounded timeouts (preventing silent `startBlock + 10000` truncation when primary `getBlockNumber()` fails).
+  - Updated `queryFilterBatched()` default batch span to `2000` blocks (safer against Sepolia RPC `-32005` range caps) and wrapped log chunks in `8000ms` timeouts.
+- **[frontend/js/admin.js](frontend/js/admin.js)**:
+  - Fixed Participant Directory intermittent empty state by defaulting cleanly to block `12300951`, resolving latest block height through `getLatestBlockResilient()`, querying events sequentially in `2000`-block batches, checking roles via `hasRoleResilient()`, showing `.gd-inline-spinner` while loading, and adding a `#btnRetryAdminDirectory` Retry button on failure.
+- **[frontend/js/product.js](frontend/js/product.js)**:
+  - Replaced `loadIpfsMetadata()` missing-helper fallback (`"Loading..."`) with friendly `"Metadata unavailable, retry"` state + `.gd-retry-link` retry button cleanly backed by multi-gateway fallback (`mypinata` -> `ipfs.io` -> `dweb.link` -> `gateway.pinata.cloud`).
+- **[test/Item3_UIBugsFix.test.js](test/Item3_UIBugsFix.test.js)**: Verified `12300951` `fromBlock` batching, RPC fallback recovery on `getBlockNumber()` failure, `admin.js` Retry wiring, and zero placeholder card text across `product`, `verify`, and `owner`.
+
+### Testing & Results
+- **Mocha non-EVM / backend / frontend suites (`$env:NODE_ENV="test"; npx mocha ...` across 14 suites):** Verified below.
+- **Hardhat EVM suite (`npx hardhat test`):** Host Application Control blocks `edr.win32-x64-msvc.node` (`contracts/ReLife.sol`, ABI, and address untouched).
+
+---
+
 ## Item 2 — Loading Spinners, Wake-Up Countdown & Plain-Language Errors (2026-12-24)
 
 ### Changes

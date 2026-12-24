@@ -517,32 +517,29 @@ document.addEventListener("DOMContentLoaded", async () => {
       participantsTableBody.innerHTML = `
         <tr>
           <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
-            <span class="spinner"></span> Querying smart contract registration events...
+            <span class="gd-inline-spinner"></span> Querying smart contract registration events from block ${Number(window.RELIFE_CONFIG?.deploymentBlock || ReLifeWallet.CANONICAL_DEPLOYMENT_BLOCK || 12300951)}...
           </td>
         </tr>
       `;
 
-      const [mfgRole, repairRole, recyclerRole] = await Promise.all([
-        contract.MANUFACTURER_ROLE(),
-        contract.REPAIR_CENTER_ROLE(),
-        contract.RECYCLER_ROLE(),
-      ]);
+      // Prefer read-only Sepolia RPC contract so slow browser extensions don't drop getLogs / hasRole
+      const queryContract = readContract || contract;
+      const mfgRole = ethers.keccak256(ethers.toUtf8Bytes("MANUFACTURER_ROLE"));
+      const repairRole = ethers.keccak256(ethers.toUtf8Bytes("REPAIR_CENTER_ROLE"));
+      const recyclerRole = ethers.keccak256(ethers.toUtf8Bytes("RECYCLER_ROLE"));
 
-      const startBlock = Number(window.RELIFE_CONFIG?.deploymentBlock ?? 0);
+      const rawDeployBlock = Number(window.RELIFE_CONFIG?.deploymentBlock || ReLifeWallet.CANONICAL_DEPLOYMENT_BLOCK || 12300951);
+      const startBlock = Number.isFinite(rawDeployBlock) && rawDeployBlock > 0 ? rawDeployBlock : 12300951;
       const activeProvider =
         ReLifeWallet.getReadOnlyProvider?.() ||
         ReLifeWallet.provider ||
-        contract.runner?.provider ||
+        queryContract.runner?.provider ||
         null;
 
-      let latestBlock = startBlock;
-      if (activeProvider && typeof activeProvider.getBlockNumber === "function") {
-        latestBlock = Number(await activeProvider.getBlockNumber());
-      } else if (ReLifeWallet.provider && typeof ReLifeWallet.provider.getBlockNumber === "function") {
-        latestBlock = Number(await ReLifeWallet.provider.getBlockNumber());
-      }
+      const latestBlock = typeof ReLifeWallet.getLatestBlockResilient === "function"
+        ? await ReLifeWallet.getLatestBlockResilient(startBlock, activeProvider)
+        : Number(await activeProvider.getBlockNumber());
 
-      const queryContract = readContract || contract;
       const queryBatchedStrict = async (filter) => {
         if (typeof ReLifeWallet.queryFilterBatched === "function") {
           return await ReLifeWallet.queryFilterBatched(
@@ -550,20 +547,18 @@ document.addEventListener("DOMContentLoaded", async () => {
             filter,
             startBlock,
             latestBlock,
-            5000,
+            2000,
             { strict: true, maxRetries: 2 }
           );
         }
         return await queryContract.queryFilter(filter, startBlock, latestBlock);
       };
 
-      // Query ALL registration events AND RoleGranted events from deploymentBlock in 5000-block batches
-      const [mfgEvents, repairEvents, recyclerEvents, grantedEvents] = await Promise.all([
-        queryBatchedStrict(queryContract.filters.ManufacturerRegistered()),
-        queryBatchedStrict(queryContract.filters.RepairCenterRegistered()),
-        queryBatchedStrict(queryContract.filters.RecyclerRegistered()),
-        queryBatchedStrict(queryContract.filters.RoleGranted()),
-      ]);
+      // Query ALL registration & RoleGranted events sequentially in 2000-block batches to avoid RPC rate-limit bursts
+      const mfgEvents = await queryBatchedStrict(queryContract.filters.ManufacturerRegistered());
+      const repairEvents = await queryBatchedStrict(queryContract.filters.RepairCenterRegistered());
+      const recyclerEvents = await queryBatchedStrict(queryContract.filters.RecyclerRegistered());
+      const grantedEvents = await queryBatchedStrict(queryContract.filters.RoleGranted());
 
       const roleHashToName = {
         [safeStr(mfgRole).toLowerCase()]: "MANUFACTURER",
@@ -658,7 +653,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         const roleChecks = await Promise.all(
           seenList.map(async (rName) => ({
             rName,
-            active: await contract.hasRole(roleNameToHash[rName], entry.account),
+            active: typeof ReLifeWallet.hasRoleResilient === "function"
+              ? await ReLifeWallet.hasRoleResilient(queryContract, roleNameToHash[rName], entry.account)
+              : await queryContract.hasRole(roleNameToHash[rName], entry.account),
           }))
         );
 
@@ -719,13 +716,19 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     } catch (err) {
       console.error("Directory loading error:", err);
+      const safeErrMsg = escapeHtml(ReLifeWallet.parseError ? ReLifeWallet.parseError(err) : (err.message || String(err)));
       participantsTableBody.innerHTML = `
         <tr>
           <td colspan="5" style="text-align: center; color: #f87171; padding: 1.5rem;">
-            Failed to query participant events: ${escapeHtml(err.message || String(err))}
+            <div>Unable to load participant directory: ${safeErrMsg}</div>
+            <button type="button" id="btnRetryAdminDirectory" class="gd-retry-btn" style="margin-top: 0.75rem;">Retry</button>
           </td>
         </tr>
       `;
+      const retryBtn = document.getElementById("btnRetryAdminDirectory");
+      if (retryBtn) {
+        retryBtn.addEventListener("click", () => loadParticipantsDirectory());
+      }
     }
   }
 

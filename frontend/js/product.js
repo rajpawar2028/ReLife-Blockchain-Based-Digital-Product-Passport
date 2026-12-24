@@ -534,11 +534,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
-    // Minimal fallback if shared helper is unavailable
-    viewProdCarbon.textContent = "Loading...";
-    viewProdRecyclability.textContent = "Loading...";
-    viewProdOrigin.textContent = "Loading...";
-    viewProdMaterials.textContent = "Loading...";
+    // Graceful fallback if shared helper is unavailable: never stick permanently on Loading...
+    [viewProdCarbon, viewProdRecyclability, viewProdOrigin, viewProdMaterials].forEach((el) => {
+      if (!el) return;
+      el.textContent = "Metadata unavailable, ";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gd-retry-link";
+      btn.textContent = "retry";
+      btn.addEventListener("click", () => loadIpfsMetadata(metadataURI));
+      el.appendChild(btn);
+    });
   }
 
   /**
