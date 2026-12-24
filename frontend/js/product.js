@@ -302,12 +302,25 @@ document.addEventListener("DOMContentLoaded", async () => {
       return; // Already initialized
     }
 
+    // Explicitly probe camera permission on mobile browsers so NotAllowedError surfaces immediately
+    if (isSecure && typeof navigator !== "undefined" && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
+      try {
+        const testStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        testStream.getTracks().forEach((t) => t.stop());
+      } catch (permErr) {
+        handleCameraError(permErr);
+        return;
+      }
+    }
+
     try {
+      const boxEdge = typeof window !== "undefined" && window.innerWidth && window.innerWidth <= 420 ? 200 : 250;
       html5QrcodeScanner = new Html5QrcodeScanner(
         "qr-reader",
         {
           fps: 10,
-          qrbox: { width: 250, height: 250 },
+          qrbox: { width: boxEdge, height: boxEdge },
+          videoConstraints: { facingMode: "environment" },
           rememberLastUsedCamera: true,
         },
         /* verbose= */ false

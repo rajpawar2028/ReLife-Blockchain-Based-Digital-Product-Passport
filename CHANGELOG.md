@@ -1,5 +1,22 @@
 # ReLife DPP Changelog
 
+## Item 4 — Mobile Layout, 44px Touch Targets & Camera Permission Handling (2026-12-24)
+
+### Changes
+- **[frontend/css/theme.css](frontend/css/theme.css)**:
+  - Prevented horizontal scrolling (`overflow-x: hidden`, `min-width: 0`, `.gd-header-pill` containment) across `360px`, `390px`, `768px`, and desktop breakpoints.
+  - Enforced `min-height: 44px` touch targets on all mobile buttons, links, tabs, inputs, selects, and `#qr-reader` controls below `768px`.
+- **[frontend/product.html](frontend/product.html)**: Stacked verification search/secret/scanner buttons cleanly into single-column `100%` width below `640px` (`min-height: 48px`) and collapsed detail grids to `1fr` on phones.
+- **[frontend/js/product.js](frontend/js/product.js)**: Added `getUserMedia` camera permission pre-flight (`NotAllowedError` surfaces friendly denial guidance + manual input focus), `facingMode: "environment"` rear-camera constraints, and narrow-screen `qrbox` sizing.
+- **[frontend/js/ui-shell.js](frontend/js/ui-shell.js)**: Auto-closed mobile drawer after selecting any enabled sidebar link.
+- **[test/Item4_MobileLayout.test.js](test/Item4_MobileLayout.test.js)**: Verified responsive viewport tags, mobile hamburger drawer, `>=44px` tap targets, `overflow-x` containment, and mobile QR camera handling.
+
+### Testing & Results
+- **Mocha non-EVM / backend / frontend suites (`$env:NODE_ENV="test"; npx mocha ...` across 16 suites):** **137 passing (606ms)** (`0` failing).
+- **Hardhat EVM suite (`npx hardhat test`):** Host Application Control blocks `edr.win32-x64-msvc.node` (`contracts/ReLife.sol`, ABI, and address untouched).
+
+---
+
 ## Item 1 — Verification Page Secret Parity, Scan Risk Tiers & Secret Hygiene (2026-12-24)
 
 ### Changes

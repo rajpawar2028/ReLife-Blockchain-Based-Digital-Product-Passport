@@ -82,6 +82,8 @@ body {
 body.gd-page {
   margin: 0;
   padding: 0;
+  max-width: 100%;
+  overflow-x: hidden;
   background: var(--gd-bg);
 }
 
@@ -521,7 +523,9 @@ pre,
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
+  min-width: 0;
   max-width: 100%;
+  overflow: hidden;
   padding: 0.5rem 0.9rem;
   border-radius: 9999px;
   background: var(--gd-card-bg);
@@ -1260,8 +1264,45 @@ pre,
 }
 
 @media (max-width: 768px) {
+  .gd-shell,
+  .gd-workspace,
+  .gd-main-card,
+  .gd-preview-card,
+  .gd-warning-card,
+  .gd-action-card,
+  .gd-summary {
+    min-width: 0;
+    max-width: 100%;
+  }
   .gd-workspace {
     padding: 1rem;
+  }
+  .gd-page button,
+  .gd-page .btn,
+  .gd-menu-btn,
+  .gd-nav-link,
+  .gd-tab-btn,
+  .gd-retry-btn,
+  .gd-profile-card #connectWalletBtn,
+  .gd-page input:not([type="checkbox"]):not([type="radio"]),
+  .gd-page select {
+    min-height: 44px;
+  }
+  .gd-retry-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.35rem;
+  }
+  #qr-reader,
+  #qr-reader * {
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+  #qr-reader button {
+    min-height: 44px !important;
+    width: 100%;
+    margin-top: 0.35rem;
   }
   .gd-sidebar,
   .gd-mobile-bar,
@@ -1271,8 +1312,8 @@ pre,
     background: rgba(15, 23, 42, 0.96);
   }
   .gd-main-card {
-    border-radius: 28px;
-    padding: 1.25rem;
+    border-radius: 24px;
+    padding: 1.15rem;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: rgba(30, 41, 59, 0.92);
@@ -1294,6 +1335,9 @@ pre,
 }
 
 @media (max-width: 480px) {
+  .gd-workspace {
+    padding: 0.85rem;
+  }
   .gd-header-title,
   .gd-page .page-title {
     font-size: 24px;

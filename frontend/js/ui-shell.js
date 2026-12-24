@@ -28,6 +28,13 @@
       });
     }
 
+    sidebar.addEventListener("click", function (e) {
+      var navLink = e.target && e.target.closest ? e.target.closest("a.gd-nav-link:not(.gd-nav-disabled)") : null;
+      if (navLink && sidebar.classList.contains("is-open")) {
+        setOpen(false);
+      }
+    });
+
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && sidebar.classList.contains("is-open")) {
         setOpen(false);
