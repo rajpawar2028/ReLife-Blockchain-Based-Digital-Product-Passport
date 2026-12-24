@@ -32,6 +32,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const viewProdWarrantyStart = document.getElementById("viewProdWarrantyStart");
   const viewProdWarrantyEnd = document.getElementById("viewProdWarrantyEnd");
   const viewProdScanCount = document.getElementById("viewProdScanCount");
+  const viewProdRiskLevel = document.getElementById("viewProdRiskLevel");
   const counterfeitWarningBanner = document.getElementById("counterfeitWarningBanner");
   const counterfeitWarningDetails = document.getElementById("counterfeitWarningDetails");
   const authenticityBadge = document.getElementById("authenticityBadge");
@@ -92,14 +93,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  // 1. Check for URL Query Param (?id=N or ?serial=SN... and optional &secret=...)
+  // 1. Check for URL Query Param (?id=N or ?serial=SN...) — never keep or persist secrets in URL/localStorage
   const urlParams = new URLSearchParams(window.location.search);
   const idFromUrl = urlParams.get("id");
   const serialFromUrl = urlParams.get("serial");
-  const secretFromUrl = urlParams.get("secret");
 
-  if (secretFromUrl && secretInput) {
-    secretInput.value = secretFromUrl;
+  if (urlParams.has("secret")) {
+    const legacySecret = urlParams.get("secret");
+    if (legacySecret && secretInput) {
+      secretInput.value = legacySecret;
+    }
+    urlParams.delete("secret");
+    if (window.history && typeof window.history.replaceState === "function") {
+      const cleanedQuery = urlParams.toString();
+      const cleanedUrl = window.location.pathname + (cleanedQuery ? `?${cleanedQuery}` : "") + (window.location.hash || "");
+      window.history.replaceState({}, document.title, cleanedUrl);
+    }
   }
 
   if (idFromUrl) {
@@ -306,7 +315,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       html5QrcodeScanner.render(
         (decodedText) => {
-          console.log("[QR Scanner] Decoded:", decodedText);
+          console.log("[QR Scanner] Passport identifier scanned");
           handleScannedPayload(decodedText);
         },
         (errorMessage) => {
@@ -945,38 +954,62 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   /**
-   * Verifies off-chain authenticity secret against on-chain hash
+   * Verifies off-chain authenticity secret strictly in memory using exact Solidity encoding:
+   * keccak256(bytes(secret)) == getAuthenticityHash(productId).
+   * Never logs, transmits, or persists the secret.
    */
   async function loadAuthenticitySecret(contract, productId) {
     if (!secretBadge) return;
-    const secret = (secretInput ? secretInput.value.trim() : "") || urlParams.get("secret");
+    const secret = secretInput ? secretInput.value.trim() : "";
+
+    secretBadge.style.display = "inline-flex";
 
     if (!secret) {
-      secretBadge.style.display = "none";
+      secretBadge.className = "badge badge-secondary";
+      secretBadge.style.background = "rgba(148, 163, 184, 0.16)";
+      secretBadge.style.color = "#cbd5e1";
+      secretBadge.textContent = "Secret not provided";
       return;
     }
 
-    try {
-      const isAuthentic = await contract.verifySecret(productId, secret);
-      secretBadge.style.display = "inline-flex";
+    secretBadge.style.background = "";
+    secretBadge.style.color = "";
 
-      if (isAuthentic) {
+    try {
+      const localHash = typeof window.computeSecretHash === "function"
+        ? window.computeSecretHash(secret)
+        : ethers.keccak256(ethers.toUtf8Bytes(secret));
+
+      let isMatch = false;
+      if (typeof contract.getAuthenticityHash === "function") {
+        const storedHash = await contract.getAuthenticityHash(productId);
+        const zeroHash = ethers.ZeroHash || "0x0000000000000000000000000000000000000000000000000000000000000000";
+        isMatch = Boolean(
+          storedHash &&
+          String(storedHash).toLowerCase() !== zeroHash.toLowerCase() &&
+          localHash.toLowerCase() === String(storedHash).toLowerCase()
+        );
+      } else if (typeof contract.verifySecret === "function") {
+        isMatch = Boolean(await contract.verifySecret(productId, secret));
+      }
+
+      if (isMatch) {
         secretBadge.className = "badge badge-success";
-        secretBadge.innerHTML = "&#10003; Authentic";
+        secretBadge.textContent = "Secret verified";
       } else {
         secretBadge.className = "badge badge-danger";
-        secretBadge.innerHTML = "&#9888; Not matching";
+        secretBadge.textContent = "Secret does NOT match";
       }
-    } catch (err) {
-      console.warn("Secret verification error:", err);
-      secretBadge.style.display = "inline-flex";
-      secretBadge.className = "badge badge-danger";
-      secretBadge.innerHTML = "&#9888; Not matching";
+    } catch (_) {
+      // Never log plaintext secret or falsely show "does NOT match" on transient RPC errors
+      secretBadge.className = "badge badge-warning";
+      secretBadge.textContent = "Secret check unavailable (RPC error)";
     }
   }
 
   /**
-   * Logs passport scan with backend and displays counterfeit anomaly alert if thresholds are exceeded
+   * Logs passport scan with backend and renders risk tier (Normal / Suspicious / High risk)
+   * driven by centralized SCAN_SUSPICIOUS & SCAN_HIGH_RISK constants.
    */
   async function logAndCheckScanCounter(productId) {
     if (!viewProdScanCount) return;
@@ -999,23 +1032,37 @@ document.addEventListener("DOMContentLoaded", async () => {
       const data = await res.json();
       if (!data.success) return;
 
-      if (data.isSuspicious) {
+      const evalRisk = typeof window.evaluateScanRisk === "function"
+        ? window.evaluateScanRisk(data.totalScans, data.allTimeDistinctIps, data.isSuspicious)
+        : { level: data.isSuspicious ? "Suspicious" : "Normal", badgeClass: data.isSuspicious ? "badge-danger" : "badge-success", isAlert: Boolean(data.isSuspicious) };
+
+      if (evalRisk.isAlert) {
         if (counterfeitWarningBanner) {
           counterfeitWarningBanner.style.display = "block";
         }
         if (counterfeitWarningDetails && data.warning) {
           counterfeitWarningDetails.innerText = data.warning;
         }
-        viewProdScanCount.innerHTML = `<span class="badge badge-danger">&#9888; ${data.totalScans} scan(s) (${data.allTimeDistinctIps} distinct networks) &mdash; SUSPICIOUS</span>`;
-      } else {
-        if (counterfeitWarningBanner) {
-          counterfeitWarningBanner.style.display = "none";
-        }
-        viewProdScanCount.innerHTML = `<span class="badge badge-info" style="background:rgba(59,130,246,0.2); color:#60a5fa;">&#10003; ${data.totalScans} scan(s) (Normal Activity)</span>`;
+      } else if (counterfeitWarningBanner) {
+        counterfeitWarningBanner.style.display = "none";
       }
+
+      viewProdScanCount.textContent = "";
+      const scanSpan = document.createElement("span");
+      scanSpan.className = "badge badge-info";
+      scanSpan.textContent = `${data.totalScans} scan(s)`;
+      viewProdScanCount.appendChild(scanSpan);
+
+      const riskTarget = viewProdRiskLevel || viewProdScanCount;
+      if (viewProdRiskLevel) riskTarget.textContent = "";
+      const riskBadge = document.createElement("span");
+      riskBadge.className = `badge ${evalRisk.badgeClass}`;
+      riskBadge.textContent = `Risk: ${evalRisk.level}`;
+      riskTarget.appendChild(riskBadge);
     } catch (err) {
       console.warn("Scan counter service unreachable:", err.message);
       viewProdScanCount.innerHTML = `<span class="badge badge-secondary" style="background:rgba(255,255,255,0.08);">&mdash;</span>`;
+      if (viewProdRiskLevel) viewProdRiskLevel.textContent = "";
     }
   }
 

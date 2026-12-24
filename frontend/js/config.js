@@ -6,6 +6,38 @@
 const API_BASE_URL = 'https://relife-blockchain-based-digital-product.onrender.com';
 const CHAIN_ID = 11155111;
 
+// Centralized scan risk thresholds (easy to tune in one place)
+const SCAN_SUSPICIOUS = 5;
+const SCAN_HIGH_RISK = 10;
+const SCAN_DISTINCT_IPS_SUSPICIOUS = 3;
+
+function evaluateScanRisk(totalScans, distinctIps = 0, backendSuspicious = false) {
+  const scans = Number(totalScans || 0);
+  const ips = Number(distinctIps || 0);
+
+  if (scans >= SCAN_HIGH_RISK || ips >= SCAN_DISTINCT_IPS_SUSPICIOUS * 2) {
+    return { level: 'High risk', badgeClass: 'badge-danger', isAlert: true };
+  }
+  if (scans >= SCAN_SUSPICIOUS || ips >= SCAN_DISTINCT_IPS_SUSPICIOUS || Boolean(backendSuspicious)) {
+    return { level: 'Suspicious', badgeClass: 'badge-warning', isAlert: true };
+  }
+  return { level: 'Normal', badgeClass: 'badge-success', isAlert: false };
+}
+
+/**
+ * Computes keccak256 hash using the exact UTF-8 byte encoding Solidity uses: keccak256(bytes(secret)).
+ * Never logs or persists the plaintext secret.
+ */
+function computeSecretHash(secret, ethersLib) {
+  const clean = typeof secret === 'string' ? secret.trim() : '';
+  if (!clean) return null;
+  const eth = ethersLib || (typeof ethers !== 'undefined' ? ethers : null);
+  if (!eth || typeof eth.keccak256 !== 'function' || typeof eth.toUtf8Bytes !== 'function') {
+    throw new Error('Ethers keccak256 utility unavailable');
+  }
+  return eth.keccak256(eth.toUtf8Bytes(clean));
+}
+
 const IPFS_GATEWAYS = [
   'https://azure-obedient-capybara-150.mypinata.cloud/ipfs/',
   'https://ipfs.io/ipfs/',
@@ -362,6 +394,15 @@ if (typeof window !== 'undefined') {
   window.API_BASE_URL = API_BASE_URL;
   window.CHAIN_ID = CHAIN_ID;
   window.IPFS_GATEWAYS = IPFS_GATEWAYS;
+  window.SCAN_SUSPICIOUS = SCAN_SUSPICIOUS;
+  window.SCAN_HIGH_RISK = SCAN_HIGH_RISK;
+  window.SCAN_RISK_CONFIG = {
+    SCAN_SUSPICIOUS,
+    SCAN_HIGH_RISK,
+    DISTINCT_IPS_SUSPICIOUS: SCAN_DISTINCT_IPS_SUSPICIOUS,
+  };
+  window.evaluateScanRisk = evaluateScanRisk;
+  window.computeSecretHash = computeSecretHash;
   window.ipfsToHttp = ipfsToHttp;
   window.toSafeString = toSafeString;
   window.ReLifeIPFS = {
@@ -381,6 +422,11 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     API_BASE_URL,
     CHAIN_ID,
+    SCAN_SUSPICIOUS,
+    SCAN_HIGH_RISK,
+    SCAN_DISTINCT_IPS_SUSPICIOUS,
+    evaluateScanRisk,
+    computeSecretHash,
     IPFS_GATEWAYS,
     ipfsToHttp,
     getIpfsGatewayUrls,

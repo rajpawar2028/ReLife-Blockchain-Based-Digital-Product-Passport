@@ -494,10 +494,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
       }
 
-      const passportUrl = authenticitySecret
-        ? `/product.html?id=${newProductId}&secret=${authenticitySecret}`
-        : `/product.html?id=${newProductId}`;
-
+      // Security: never embed physical tag secret into URLs, localStorage, or logs
+      const passportUrl = `/product.html?id=${newProductId}`;
       const verifyUrl = `https://relife-blockchain-based-digital-pro.vercel.app/verify.html?id=${newProductId || "1"}`;
       const qrContainerId = `mfgQr_${Date.now()}`;
 
@@ -511,6 +509,7 @@ document.addEventListener("DOMContentLoaded", async () => {
              <div style="font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.6rem;">
                Verification link: <code style="color: #38bdf8;">${verifyUrl}</code>
              </div>
+             ${authenticitySecret ? `<div style="font-size: 0.78rem; color: #fbbf24; margin-bottom: 0.6rem;">Physical tag secret generated &amp; hashed on-chain (not stored in URL or browser storage). Record offline cleanly: <code style="user-select: all; color: #fde68a;">${authenticitySecret}</code></div>` : ""}
              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                <button type="button" id="btnDlQr_${qrContainerId}" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
                  &#x1F4BE; Download QR Code (PNG)

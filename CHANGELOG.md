@@ -1,5 +1,25 @@
 # ReLife DPP Changelog
 
+## Item 1 — Verification Page Secret Parity, Scan Risk Tiers & Secret Hygiene (2026-12-24)
+
+### Changes
+- **[frontend/js/config.js](frontend/js/config.js)**:
+  - Added centralized scan threshold constants (`SCAN_SUSPICIOUS = 5`, `SCAN_HIGH_RISK = 10`, `SCAN_DISTINCT_IPS_SUSPICIOUS = 3`) and `evaluateScanRisk()` returning `Normal`, `Suspicious`, or `High risk`.
+  - Added `computeSecretHash(secret)` using `ethers.keccak256(ethers.toUtf8Bytes(secret.trim()))` matching Solidity's `keccak256(bytes(secret))`.
+- **[frontend/js/product.js](frontend/js/product.js)**:
+  - Fixed secret verification in `loadAuthenticitySecret()` to trim whitespace, compute `computeSecretHash()` matching Solidity, compare cleanly against `getAuthenticityHash()`, display all 3 clear states (`"Secret verified"`, `"Secret not provided"`, `"Secret does NOT match"`), and avoid false `"does NOT match"` badges during transient RPC errors.
+  - Scrubbed legacy `?secret=` params via `window.history.replaceState` without storing to `localStorage`, logging decoded payloads, or sending secrets to backend APIs.
+  - Updated `logAndCheckScanCounter()` to display 3-tier scan risk (`Normal`, `Suspicious`, `High risk`).
+- **[frontend/js/manufacturer.js](frontend/js/manufacturer.js)**: Removed `&secret=` from `passportUrl` links and displayed the generated secret strictly once in memory for offline label printing.
+- **[frontend/product.html](frontend/product.html)**: Added `#serialMatchReminder` (`"Match the serial number etched on the hardware with the serial shown here. A QR code alone does not prove authenticity."`) and `#viewProdRiskLevel`.
+- **[test/Item1_VerificationPage.test.js](test/Item1_VerificationPage.test.js)**: Added verification tests for Solidity hash parity, risk thresholds, status labels, URL/localStorage hygiene, and hardware reminder UI.
+
+### Testing & Results
+- **Mocha non-EVM / backend / frontend suites (`$env:NODE_ENV="test"; npx mocha ...` across 15 suites):** **132 passing (626ms)** (`0` failing).
+- **Hardhat EVM suite (`npx hardhat test`):** Host Application Control blocks `edr.win32-x64-msvc.node` (`contracts/ReLife.sol`, ABI, and address untouched).
+
+---
+
 ## Item 3 — Admin Participant Directory & Metadata Card Bug Fixes (2026-12-24)
 
 ### Changes
