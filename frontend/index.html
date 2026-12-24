@@ -281,10 +281,15 @@
         if (ReLifeWallet.account) {
           const a = ReLifeWallet.account;
           walletBadge.innerHTML = `<span class="badge badge-info">${a.slice(0,6)}...${a.slice(-4)}</span>`;
+        } else {
+          walletBadge.innerHTML = `<span class="badge badge-warning">Disconnected</span>`;
         }
       }
 
       refreshBadge();
+      ReLifeWallet.on("accountChanged", refreshBadge);
+      ReLifeWallet.on("chainChanged", refreshBadge);
+      ReLifeWallet.on("connected", refreshBadge);
 
       connectBtn.addEventListener("click", async () => {
         try {

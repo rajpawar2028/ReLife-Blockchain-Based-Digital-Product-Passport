@@ -56,8 +56,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // Account change listener
+  // Account and chain change listeners
   ReLifeWallet.on("accountChanged", async () => {
+    await updateWalletUI();
+  });
+
+  ReLifeWallet.on("chainChanged", async () => {
     await updateWalletUI();
   });
 

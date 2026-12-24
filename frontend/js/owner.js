@@ -36,6 +36,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     await updateWalletUI();
   });
 
+  ReLifeWallet.on("chainChanged", async () => {
+    await updateWalletUI();
+  });
+
   if (refreshBtn) {
     refreshBtn.addEventListener("click", async () => {
       await loadOwnedProducts();

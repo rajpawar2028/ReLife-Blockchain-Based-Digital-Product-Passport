@@ -39,6 +39,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     await updateWalletUI();
   });
 
+  ReLifeWallet.on("chainChanged", async () => {
+    await updateWalletUI();
+  });
+
   async function updateWalletUI() {
     userAccount = ReLifeWallet.account;
 

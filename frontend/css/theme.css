@@ -232,6 +232,73 @@ pre,
   color: var(--gd-cyan-400);
 }
 
+/* Role-Aware Navigation Access States */
+.gd-nav-link.gd-nav-disabled {
+  opacity: 0.45;
+  color: #64748b;
+  cursor: not-allowed;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.15rem;
+  height: auto;
+  min-height: 48px;
+  padding: 0.45rem 0.9rem;
+}
+
+.gd-nav-link.gd-nav-disabled:hover {
+  background: rgba(15, 23, 42, 0.35);
+  color: #94a3b8;
+}
+
+.gd-nav-reason {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: #94a3b8;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+.gd-nav-access-note {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--gd-muted);
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px dashed rgba(148, 163, 184, 0.25);
+  text-align: center;
+}
+
+.gd-role-card.gd-card-disabled {
+  opacity: 0.58;
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+.gd-role-card.gd-card-disabled:hover {
+  transform: none;
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
+.gd-role-card.gd-card-disabled .btn {
+  opacity: 0.6;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.gd-card-lock-note {
+  margin-top: -0.5rem;
+  margin-bottom: 0.85rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  color: #fbbf24;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
 /* Sidebar Bottom Wallet Profile Card */
 .gd-profile-card {
   margin-top: 1.25rem;

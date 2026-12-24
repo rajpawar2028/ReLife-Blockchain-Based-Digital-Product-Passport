@@ -287,66 +287,74 @@
       const btnSwitchNetwork = document.getElementById("btnSwitchNetwork");
 
       async function refreshDashboard() {
-        if (!window.ethereum) {
+        const account = ReLifeWallet.account;
+
+        if (!window.ethereum && !account) {
+          if (wrongNetworkAlert) wrongNetworkAlert.style.display = "none";
           statusBadge.className = "badge badge-warning";
-          statusBadge.innerText = "MetaMask Missing";
+          statusBadge.textContent = "Connect wallet to see your access";
+          activeAccountDisplay.textContent = "Not Connected (MetaMask Missing)";
+          await ReLifeWallet.applyRoleAwareNavigation(null);
           return;
         }
 
-        const accounts = await window.ethereum.request({ method: "eth_accounts" });
-        if (!accounts || accounts.length === 0) {
+        if (!account) {
+          if (wrongNetworkAlert) wrongNetworkAlert.style.display = "none";
           statusBadge.className = "badge badge-info";
-          statusBadge.innerText = "Wallet Disconnected";
-          activeAccountDisplay.innerText = "Not Connected (Click Connect Wallet)";
+          statusBadge.textContent = "Connect wallet to see your access";
+          activeAccountDisplay.textContent = "Not Connected (Click Connect Wallet)";
+          walletBadge.style.display = "none";
+          connectBtn.textContent = "Connect Wallet";
+          connectBtn.classList.remove("btn-secondary");
+          connectBtn.classList.add("btn-primary");
+          roleBadgesContainer.textContent = "";
+          roleBadgesContainer.appendChild(statusBadge);
+          await ReLifeWallet.applyRoleAwareNavigation(null);
           return;
         }
 
-        const account = accounts[0];
-        activeAccountDisplay.innerText = `${account.slice(0, 6)}...${account.slice(-4)}`;
-        walletBadge.style.display = "inline-flex";
-        walletBadge.innerText = `${account.slice(0, 6)}...${account.slice(-4)}`;
-        connectBtn.innerText = "Connected";
-        connectBtn.classList.replace("btn-primary", "btn-secondary");
+        if (wrongNetworkAlert) {
+          wrongNetworkAlert.style.display = ReLifeWallet.isCorrectNetwork ? "none" : "block";
+        }
 
-        // Role Detection
+        activeAccountDisplay.textContent = `${account.slice(0, 6)}...${account.slice(-4)}`;
+        walletBadge.style.display = "inline-flex";
+        walletBadge.textContent = `${account.slice(0, 6)}...${account.slice(-4)}`;
+        connectBtn.textContent = "Connected";
+        connectBtn.classList.remove("btn-primary");
+        connectBtn.classList.add("btn-secondary");
+
+        // Role + Ownership Detection via shared ReLifeWallet helper
         try {
-          const contract = ReLifeWallet.contract || ReLifeWallet.getReadOnlyContract();
-          if (!contract) return;
+          const roles = await ReLifeWallet.getUserRoles(account);
+          await ReLifeWallet.applyRoleAwareNavigation(roles);
 
           roleBadgesContainer.innerHTML = "";
           let rolesFound = 0;
 
-          const DEFAULT_ADMIN_ROLE = "0x0000000000000000000000000000000000000000000000000000000000000000";
-          const MANUFACTURER_ROLE = ethers.keccak256(ethers.toUtf8Bytes("MANUFACTURER_ROLE"));
-          const REPAIR_CENTER_ROLE = ethers.keccak256(ethers.toUtf8Bytes("REPAIR_CENTER_ROLE"));
-          const RECYCLER_ROLE = ethers.keccak256(ethers.toUtf8Bytes("RECYCLER_ROLE"));
-
-          const [isAdmin, isMfg, isRepair, isRecycler] = await Promise.all([
-            contract.hasRole(DEFAULT_ADMIN_ROLE, account).catch(() => false),
-            contract.hasRole(MANUFACTURER_ROLE, account).catch(() => false),
-            contract.hasRole(REPAIR_CENTER_ROLE, account).catch(() => false),
-            contract.hasRole(RECYCLER_ROLE, account).catch(() => false),
-          ]);
-
-          if (isAdmin) {
+          if (roles.isAdmin) {
             roleBadgesContainer.innerHTML += `<span class="badge badge-info">&#x1F6E1; Admin</span>`;
             rolesFound++;
           }
-          if (isMfg) {
+          if (roles.isManufacturer) {
             roleBadgesContainer.innerHTML += `<span class="badge badge-success">&#x1F3ED; Manufacturer</span>`;
             rolesFound++;
           }
-          if (isRepair) {
+          if (roles.isRepairCenter) {
             roleBadgesContainer.innerHTML += `<span class="badge badge-warning">&#x1F527; Repair Center</span>`;
             rolesFound++;
           }
-          if (isRecycler) {
+          if (roles.isRecycler) {
             roleBadgesContainer.innerHTML += `<span class="badge badge-danger">&#x267B; Recycler</span>`;
+            rolesFound++;
+          }
+          if (roles.isOwner) {
+            roleBadgesContainer.innerHTML += `<span class="badge badge-success">&#x1F4E6; Product Owner (${roles.ownedCount})</span>`;
             rolesFound++;
           }
 
           if (rolesFound === 0) {
-            roleBadgesContainer.innerHTML = `<span class="badge badge-success">&#x1F464; Product Owner / Public User</span>`;
+            roleBadgesContainer.innerHTML = `<span class="badge badge-success">&#x1F464; Public User</span>`;
           }
         } catch (e) {
           console.error("Failed to query roles:", e);
@@ -366,15 +374,20 @@
 
       if (btnSwitchNetwork) {
         btnSwitchNetwork.addEventListener("click", async () => {
-          await ReLifeWallet.switchNetwork();
+          try {
+            await ReLifeWallet.switchToSepolia();
+            await refreshDashboard();
+          } catch (err) {
+            console.error("Network switch failed:", err);
+          }
         });
       }
 
-      if (window.ethereum) {
-        window.ethereum.on("accountsChanged", refreshDashboard);
-        window.ethereum.on("chainChanged", refreshDashboard);
-      }
+      ReLifeWallet.on("accountChanged", refreshDashboard);
+      ReLifeWallet.on("chainChanged", refreshDashboard);
+      ReLifeWallet.on("connected", refreshDashboard);
 
+      await ReLifeWallet.init();
       await refreshDashboard();
     });
   </script>

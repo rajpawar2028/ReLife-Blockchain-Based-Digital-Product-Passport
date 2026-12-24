@@ -3,6 +3,11 @@
  * Handles MetaMask connection, network verification, account switching, contract binding & friendly error decoding.
  */
 
+if (typeof ethers === "undefined" && typeof require === "function") {
+  // Allow Node/Mocha automated tests to load wallet.js without browser globals
+  var ethers = require("ethers");
+}
+
 const SEPOLIA_CHAIN_ID = 11155111;
 const SEPOLIA_CHAIN_HEX = "0xaa36a7";
 const HARDHAT_CHAIN_ID = 31337;
@@ -129,11 +134,13 @@ const ReLifeWallet = {
 
     if (!rawProvider) {
       console.warn("MetaMask is not installed.");
+      await this.applyRoleAwareNavigation(null);
       return false;
     }
 
     if (rawProvider.isFileProtocol) {
       console.warn("ReLife is currently loaded via file://. Browser wallet extensions cannot inject into local files. Please access the application at http://localhost:5000");
+      await this.applyRoleAwareNavigation(null);
       return false;
     }
 
@@ -149,15 +156,16 @@ const ReLifeWallet = {
           try {
             this.signer = await this.provider.getSigner();
             await this._attachContract();
-            this.updateHeaderRoleBadge(this.account);
+            await this.updateHeaderRoleBadge(this.account);
           } catch (err) {
             console.warn("Signer update error:", err.message);
           }
         } else {
           this.signer = null;
           this.contract = null;
-          this.updateHeaderRoleBadge(null);
+          await this.updateHeaderRoleBadge(null);
         }
+        await this.applyRoleAwareNavigation();
         this._notifyListeners("accountChanged", this.account);
       });
 
@@ -174,6 +182,7 @@ const ReLifeWallet = {
             }
           } catch (_) {}
         }
+        await this.applyRoleAwareNavigation();
         this._notifyListeners("chainChanged", this.chainId);
       });
     }
@@ -187,7 +196,9 @@ const ReLifeWallet = {
         const network = await this.provider.getNetwork();
         this.chainId = network.chainId;
         await this._attachContract();
-        this.updateHeaderRoleBadge(this.account);
+        const rolesInfo = await this.getUserRoles(this.account);
+        await this.updateHeaderRoleBadge(this.account, rolesInfo);
+        await this.applyRoleAwareNavigation(rolesInfo);
         this._notifyListeners("connected", { account: this.account, chainId: this.chainId });
       } else {
         // Query current network even if no accounts are connected yet
@@ -197,9 +208,11 @@ const ReLifeWallet = {
             this.chainId = rawChain;
           }
         } catch (_) {}
+        await this.applyRoleAwareNavigation(null);
       }
     } catch (err) {
       console.warn("Session check notice:", err.message);
+      await this.applyRoleAwareNavigation(null);
     }
 
     // Check pause status and render global banner if paused
@@ -246,7 +259,9 @@ const ReLifeWallet = {
       this.chainId = network.chainId;
 
       await this._attachContract();
-      this.updateHeaderRoleBadge(this.account);
+      const rolesInfo = await this.getUserRoles(this.account);
+      await this.updateHeaderRoleBadge(this.account, rolesInfo);
+      await this.applyRoleAwareNavigation(rolesInfo);
       this._notifyListeners("connected", { account: this.account, chainId: this.chainId });
 
       return { account: this.account, chainId: this.chainId };
@@ -364,19 +379,105 @@ const ReLifeWallet = {
   },
 
   /**
-   * Queries on-chain roles for a target address using the resilient read provider.
+   * Checks efficiently whether a wallet currently owns (or has incoming transfer for) any product.
+   */
+  async _checkUserOwnership(contract, targetAddress) {
+    if (!contract || !targetAddress) {
+      return { isOwner: false, ownedCount: 0, hasIncomingTransfer: false };
+    }
+    const targetLower = String(targetAddress).toLowerCase();
+    let ownedCount = 0;
+    let hasIncomingTransfer = false;
+
+    const raceWithTimeout = (promise, ms = 4000) => {
+      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), ms));
+      return Promise.race([promise, timeout]);
+    };
+
+    try {
+      if (typeof contract.getProductsPaginated === "function") {
+        let offset = 0;
+        const pageSize = 50;
+        let total = 0;
+
+        do {
+          const page = await raceWithTimeout(contract.getProductsPaginated(offset, pageSize));
+          const items = page?.items || page?.[0] || [];
+          total = Number(page?.total ?? page?.[1] ?? items.length);
+
+          for (let i = 0; i < items.length; i++) {
+            const ownerAddr = String(items[i]?.currentOwner || "").toLowerCase();
+            if (ownerAddr === targetLower) {
+              ownedCount += 1;
+            }
+          }
+          offset += pageSize;
+          if (!items.length) break;
+        } while (offset < total && offset < 250);
+      } else if (typeof contract.getTotalProducts === "function" && typeof contract.getProduct === "function") {
+        const total = Number(await raceWithTimeout(contract.getTotalProducts()));
+        const maxScan = Math.min(total, 50);
+        for (let id = 1; id <= maxScan; id++) {
+          const prod = await raceWithTimeout(contract.getProduct(BigInt(id)));
+          if (String(prod?.currentOwner || "").toLowerCase() === targetLower) {
+            ownedCount += 1;
+          }
+        }
+      }
+
+      // Check incoming 2-step transfer offers if no owned products yet (only if pending check available)
+      if (ownedCount === 0 && typeof contract.getTotalProducts === "function" && typeof contract.getPendingOwner === "function") {
+        const total = Math.min(Number(await raceWithTimeout(contract.getTotalProducts()).catch(() => 0)), 50);
+        if (total > 0) {
+          const checks = [];
+          for (let id = 1; id <= total; id++) {
+            checks.push(
+              raceWithTimeout(contract.getPendingOwner(BigInt(id)))
+                .then((p) => String(p || "").toLowerCase() === targetLower)
+                .catch(() => false)
+            );
+          }
+          const results = await Promise.all(checks);
+          hasIncomingTransfer = results.some(Boolean);
+        }
+      }
+    } catch (_) {
+      // Fail gracefully without blocking role navigation
+    }
+
+    return {
+      isOwner: ownedCount > 0 || hasIncomingTransfer,
+      ownedCount,
+      hasIncomingTransfer,
+    };
+  },
+
+  /**
+   * Queries on-chain roles & product ownership for a target address using the resilient read provider.
    * @param {string} [account] - Address to query (defaults to connected account)
    */
   async getUserRoles(account) {
     const target = account || this.account;
+    const emptyState = {
+      isAdmin: false,
+      isManufacturer: false,
+      isRepairCenter: false,
+      isRecycler: false,
+      isOwner: false,
+      ownedCount: 0,
+      hasIncomingTransfer: false,
+      roles: [],
+      primaryRole: "Public User",
+    };
+
     if (!target) {
-      return { isAdmin: false, isManufacturer: false, isRepairCenter: false, isRecycler: false, roles: [], primaryRole: "Public User" };
+      return emptyState;
     }
 
     try {
       const contract = this.getReadOnlyContract();
       if (!contract) {
-        return { isAdmin: false, isManufacturer: false, isRepairCenter: false, isRecycler: false, roles: [], primaryRole: "Public User" };
+        return emptyState;
       }
 
       const DEFAULT_ADMIN_ROLE = ethers.ZeroHash;
@@ -394,11 +495,12 @@ const ReLifeWallet = {
         }
       };
 
-      const [isAdmin, isManufacturer, isRepairCenter, isRecycler] = await Promise.all([
+      const [isAdmin, isManufacturer, isRepairCenter, isRecycler, ownership] = await Promise.all([
         queryRole(DEFAULT_ADMIN_ROLE),
         queryRole(MANUFACTURER_ROLE),
         queryRole(REPAIR_CENTER_ROLE),
-        queryRole(RECYCLER_ROLE)
+        queryRole(RECYCLER_ROLE),
+        this._checkUserOwnership(contract, target),
       ]);
 
       const roles = [];
@@ -406,18 +508,196 @@ const ReLifeWallet = {
       if (isManufacturer) roles.push("Manufacturer");
       if (isRepairCenter) roles.push("Repair Center");
       if (isRecycler) roles.push("Recycler");
+      if (ownership.isOwner) roles.push("Product Owner");
 
       const primaryRole = roles.length > 0 ? roles.join(" / ") : "Public User";
-      return { isAdmin, isManufacturer, isRepairCenter, isRecycler, roles, primaryRole };
+      return {
+        isAdmin,
+        isManufacturer,
+        isRepairCenter,
+        isRecycler,
+        isOwner: ownership.isOwner,
+        ownedCount: ownership.ownedCount,
+        hasIncomingTransfer: ownership.hasIncomingTransfer,
+        roles,
+        primaryRole,
+      };
     } catch (_) {
-      return { isAdmin: false, isManufacturer: false, isRepairCenter: false, isRecycler: false, roles: [], primaryRole: "Public User" };
+      return emptyState;
     }
+  },
+
+  /**
+   * Central portal access policy used across sidebar links and dashboard cards.
+   */
+  PORTAL_ACCESS_RULES: [
+    {
+      hrefMatch: "manufacturer.html",
+      cardId: "cardManufacturer",
+      roleKey: "isManufacturer",
+      reason: "Requires MANUFACTURER_ROLE",
+    },
+    {
+      hrefMatch: "repair.html",
+      cardId: "cardRepair",
+      roleKey: "isRepairCenter",
+      reason: "Requires REPAIR_CENTER_ROLE",
+    },
+    {
+      hrefMatch: "owner.html",
+      cardId: "cardOwner",
+      roleKey: "isOwner",
+      reason: "Requires owning a product",
+    },
+    {
+      hrefMatch: "recycler.html",
+      cardId: "cardRecycler",
+      roleKey: "isRecycler",
+      reason: "Requires RECYCLER_ROLE",
+    },
+    {
+      hrefMatch: "admin.html",
+      cardId: "cardAdmin",
+      roleKey: "isAdmin",
+      reason: "Requires DEFAULT_ADMIN_ROLE",
+    },
+  ],
+
+  /**
+   * Shared role-aware navigation & dashboard card updater.
+   * - Disconnected wallet: keeps every link/card accessible and shows "Connect wallet to see your access".
+   * - Connected wallet: keeps public pages active and dims/disables restricted portals with clear reasons.
+   */
+  async applyRoleAwareNavigation(preloadedRoles) {
+    if (typeof document === "undefined") return null;
+
+    const target = this.account;
+    const isConnected = Boolean(target);
+    const rolesInfo = isConnected
+      ? (preloadedRoles || (await this.getUserRoles(target)))
+      : null;
+
+    // Ensure an access hint note exists cleanly inside the sidebar profile card
+    const profileCard = document.querySelector(".gd-profile-card");
+    let accessNote = document.getElementById("gdNavAccessNote");
+    if (!accessNote && profileCard) {
+      accessNote = document.createElement("div");
+      accessNote.id = "gdNavAccessNote";
+      accessNote.className = "gd-nav-access-note";
+      profileCard.appendChild(accessNote);
+    }
+    if (accessNote) {
+      if (!isConnected) {
+        accessNote.textContent = "Connect wallet to see your access";
+      } else if (!this.isCorrectNetwork && this.chainId !== null && this.chainId !== undefined) {
+        accessNote.textContent = `Role: ${rolesInfo.primaryRole} (Switch to Sepolia for writes)`;
+      } else {
+        accessNote.textContent = `Access: ${rolesInfo.primaryRole}`;
+      }
+    }
+
+    // Bind one delegated guard handler on sidebar nav lists so disabled links explain why on click
+    document.querySelectorAll(".gd-nav-list").forEach((navList) => {
+      if (navList.getAttribute("data-role-guard-bound") === "1") return;
+      navList.setAttribute("data-role-guard-bound", "1");
+      navList.addEventListener("click", (e) => {
+        const disabledLink = e.target && e.target.closest ? e.target.closest("a.gd-nav-disabled") : null;
+        if (disabledLink) {
+          e.preventDefault();
+          const reason = disabledLink.getAttribute("data-role-reason") || "Authorized wallet role required.";
+          this.showToast(`Portal locked: ${reason}`, "warning");
+        }
+      });
+    });
+
+    const navLinks = document.querySelectorAll(".gd-nav-link");
+    navLinks.forEach((link) => {
+      const href = (link.getAttribute("href") || "").toLowerCase();
+      const rule = this.PORTAL_ACCESS_RULES.find((r) => href.includes(r.hrefMatch));
+      const existingReason = link.querySelector(".gd-nav-reason");
+      if (existingReason) existingReason.remove();
+
+      if (!rule || !isConnected) {
+        link.classList.remove("gd-nav-disabled");
+        link.removeAttribute("aria-disabled");
+        link.removeAttribute("data-role-reason");
+        if (!rule) {
+          link.setAttribute("title", "Public access (no wallet role required)");
+        } else {
+          link.setAttribute("title", "Connect wallet to see your access");
+        }
+        return;
+      }
+
+      const allowed = Boolean(rolesInfo && rolesInfo[rule.roleKey]);
+      if (allowed) {
+        link.classList.remove("gd-nav-disabled");
+        link.removeAttribute("aria-disabled");
+        link.removeAttribute("data-role-reason");
+        link.setAttribute("title", "Access granted");
+      } else {
+        link.classList.add("gd-nav-disabled");
+        link.setAttribute("aria-disabled", "true");
+        link.setAttribute("data-role-reason", rule.reason);
+        link.setAttribute("title", rule.reason);
+
+        const reasonEl = document.createElement("span");
+        reasonEl.className = "gd-nav-reason";
+        reasonEl.textContent = rule.reason;
+        link.appendChild(reasonEl);
+      }
+    });
+
+    // Update dashboard portal cards when present
+    this.PORTAL_ACCESS_RULES.forEach((rule) => {
+      const card = document.getElementById(rule.cardId);
+      if (!card) return;
+      const oldLock = card.querySelector(".gd-card-lock-note");
+      if (oldLock) oldLock.remove();
+      const actionBtn = card.querySelector("a.btn");
+
+      if (!isConnected) {
+        card.classList.remove("gd-card-disabled");
+        card.removeAttribute("title");
+        if (actionBtn) {
+          actionBtn.removeAttribute("aria-disabled");
+          actionBtn.removeAttribute("tabindex");
+          actionBtn.removeAttribute("title");
+        }
+        return;
+      }
+
+      const allowed = Boolean(rolesInfo && rolesInfo[rule.roleKey]);
+      if (allowed) {
+        card.classList.remove("gd-card-disabled");
+        card.removeAttribute("title");
+        if (actionBtn) {
+          actionBtn.removeAttribute("aria-disabled");
+          actionBtn.removeAttribute("tabindex");
+          actionBtn.setAttribute("title", "Access granted");
+        }
+      } else {
+        card.classList.add("gd-card-disabled");
+        card.setAttribute("title", rule.reason);
+        if (actionBtn) {
+          actionBtn.setAttribute("aria-disabled", "true");
+          actionBtn.setAttribute("tabindex", "-1");
+          actionBtn.setAttribute("title", rule.reason);
+          const lockNote = document.createElement("div");
+          lockNote.className = "gd-card-lock-note";
+          lockNote.textContent = rule.reason;
+          actionBtn.parentNode.insertBefore(lockNote, actionBtn);
+        }
+      }
+    });
+
+    return rolesInfo;
   },
 
   /**
    * Updates the role badge in the navigation header across all portals.
    */
-  async updateHeaderRoleBadge(account) {
+  async updateHeaderRoleBadge(account, preloadedRoles) {
     const target = account || this.account;
     const badgeEl = document.getElementById("headerRoleBadge") || document.getElementById("userRoleBadge");
     if (!badgeEl) return;
@@ -435,7 +715,8 @@ const ReLifeWallet = {
     badgeEl.style.fontWeight = "600";
     badgeEl.style.borderRadius = "9999px";
 
-    const { isAdmin, isManufacturer, isRepairCenter, isRecycler } = await this.getUserRoles(target);
+    const { isAdmin, isManufacturer, isRepairCenter, isRecycler, isOwner } =
+      preloadedRoles || (await this.getUserRoles(target));
 
     if (isAdmin) {
       badgeEl.style.background = "linear-gradient(135deg, #f59e0b, #d97706)";
@@ -453,6 +734,10 @@ const ReLifeWallet = {
       badgeEl.style.background = "linear-gradient(135deg, #10b981, #059669)";
       badgeEl.style.color = "#ffffff";
       badgeEl.innerHTML = "♻️ Recycler";
+    } else if (isOwner) {
+      badgeEl.style.background = "linear-gradient(135deg, #8b5cf6, #6d28d9)";
+      badgeEl.style.color = "#ffffff";
+      badgeEl.innerHTML = "📦 Product Owner";
     } else {
       badgeEl.style.background = "rgba(148, 163, 184, 0.18)";
       badgeEl.style.color = "#cbd5e1";
@@ -1123,8 +1408,14 @@ const ReLifeWallet = {
   },
 };
 
-window.ReLifeWallet = ReLifeWallet;
-window.formatProduct = ReLifeWallet.formatProduct;
-window.formatWarranty = ReLifeWallet.formatWarranty;
-window.queryFilterBatched = ReLifeWallet.queryFilterBatched.bind(ReLifeWallet);
-window.checkAndRenderPauseBanner = ReLifeWallet.checkAndRenderPauseBanner.bind(ReLifeWallet);
+if (typeof window !== "undefined") {
+  window.ReLifeWallet = ReLifeWallet;
+  window.formatProduct = ReLifeWallet.formatProduct;
+  window.formatWarranty = ReLifeWallet.formatWarranty;
+  window.queryFilterBatched = ReLifeWallet.queryFilterBatched.bind(ReLifeWallet);
+  window.checkAndRenderPauseBanner = ReLifeWallet.checkAndRenderPauseBanner.bind(ReLifeWallet);
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = ReLifeWallet;
+}

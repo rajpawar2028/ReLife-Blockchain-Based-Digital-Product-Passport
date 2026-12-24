@@ -1,0 +1,18 @@
+# ReLife DPP Changelog
+
+## Item 5 — Shared Role-Aware Navigation (2026-12-24)
+
+### Changes
+- **[frontend/js/wallet.js](frontend/js/wallet.js)**:
+  - Extended `ReLifeWallet.getUserRoles(account)` with `_checkUserOwnership()` (using `getProductsPaginated` / `getTotalProducts` / `getPendingOwner`) to return `{ isAdmin, isManufacturer, isRepairCenter, isRecycler, isOwner, ownedCount, hasIncomingTransfer, roles, primaryRole }`.
+  - Added centralized `ReLifeWallet.PORTAL_ACCESS_RULES` and `ReLifeWallet.applyRoleAwareNavigation(rolesInfo)` called across `init()`, `connect()`, `accountsChanged`, and `chainChanged`.
+  - Disconnected state keeps every link and dashboard card visible/enabled and displays `"Connect wallet to see your access"`.
+  - Connected state keeps public pages (`index.html`, `dashboard.html`, `product.html`, `verify.html`) active while dimming/disabling restricted sidebar links (`.gd-nav-disabled`) and dashboard cards (`.gd-card-disabled`) with clear role reasons (`Requires MANUFACTURER_ROLE`, `Requires REPAIR_CENTER_ROLE`, `Requires owning a product`, `Requires RECYCLER_ROLE`, `Requires DEFAULT_ADMIN_ROLE`) and toast feedback on disabled link clicks.
+- **[frontend/css/theme.css](frontend/css/theme.css)**: Added `.gd-nav-link.gd-nav-disabled`, `.gd-nav-reason`, `.gd-nav-access-note`, `.gd-role-card.gd-card-disabled`, and `.gd-card-lock-note` styling.
+- **[frontend/dashboard.html](frontend/dashboard.html)**: Replaced inline duplicated role checks with `ReLifeWallet.init()`, `ReLifeWallet.getUserRoles()`, `ReLifeWallet.applyRoleAwareNavigation()`, `switchToSepolia()`, and live `accountChanged` / `chainChanged` / `connected` listeners; added `Product Owner` count badge and `"Connect wallet to see your access"` disconnected state.
+- **[frontend/index.html](frontend/index.html)**, **[frontend/js/owner.js](frontend/js/owner.js)**, **[frontend/js/recycler.js](frontend/js/recycler.js)**, **[frontend/js/admin.js](frontend/js/admin.js)**: Wired missing `chainChanged` (and `accountChanged`/`connected` on `index.html`) listeners so role access refreshes on account or network switches.
+- **[test/Item5_RoleAwareNav.test.js](test/Item5_RoleAwareNav.test.js)**: Added unit tests covering disconnected state, all role + ownership checks, DOM dimming/unlocking across account & chain switches, and script inclusion across portal HTML files.
+
+### Testing & Results
+- **Mocha non-EVM / backend / frontend suites (`$env:NODE_ENV="test"; npx mocha ...` across 12 suites):** **116 passing (570ms)** (`0` failing).
+- **Hardhat EVM suite (`npx hardhat test`):** **Blocked by host OS policy** — Windows Application Control blocked loading `node_modules\@nomicfoundation\edr-win32-x64-msvc\edr.win32-x64-msvc.node` (`ERR_DLOPEN_FAILED`). Held commit per checkpoint rule pending resolution or user confirmation to proceed.
